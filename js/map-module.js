@@ -3,7 +3,7 @@ import { deriveSpotStatus } from "./data-service.js";
 import { renderVespaAvatarSvg } from "./vespa-bridge.js";
 
 const OSM_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ESRI_DARK_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+const ESRI_FALLBACK_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
 
 export function calcDistanceMeters(lat1, lng1, lat2, lng2) {
   const R = 6371000;
@@ -19,26 +19,27 @@ export function calcDistanceMeters(lat1, lng1, lat2, lng2) {
 
 export function formatDistance(meters) {
   if (!Number.isFinite(meters)) return "";
-  if (meters < 1000) return `${meters} 公尺`;
-  return `${(meters / 1000).toFixed(1)} 公里`;
+  if (meters < 1000) return `${meters} m`;
+  return `${(meters / 1000).toFixed(1)} km`;
 }
 
 export function getGoogleMapsNavUrl(lat, lng) {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}&travelmode=walking`;
 }
 
-function getFriendlyEmoji(subType) {
+// Crisp minimalist 1.75px stroke SVG icons for editorial map pins (zero emojis)
+function getFriendlySvg(subType) {
   switch (subType) {
     case "police":
-      return "🚓";
+      return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l7.5 3v5.5c0 5-3.4 9.2-7.5 10.5C7.9 20.2 4.5 16 4.5 11V5.5L12 2.5z"/><path d="M9.5 12l1.8 1.8 3.6-3.8"/></svg>';
     case "convenience_24h":
-      return "🏪";
+      return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.4-4.5h13.2L20 9"/><path d="M5 9v10.5h14V9"/><path d="M9.5 19.5V14h5v5.5"/></svg>';
     case "campus_support":
-      return "🎓";
+      return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-5 9 5-9 5-9-5z"/><path d="M7 12.2v4.2c0 1.4 2.2 2.6 5 2.6s5-1.2 5-2.6v-4.2"/></svg>';
     case "ngo":
-      return "🌈";
+      return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M8.5 14a3.5 3.5 0 0 1 7 0"/><path d="M12 7v2"/></svg>';
     default:
-      return "♥";
+      return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>';
   }
 }
 
@@ -49,58 +50,55 @@ function createSpotDivIcon(spot, isSelected) {
   const expiredClass = derived.expired ? "is-expired" : "";
 
   if (spot.type === "friendly") {
-    const emoji = getFriendlyEmoji(spot.subType);
     return L.divIcon({
       className: "sp-div-icon",
-      html: `<div class="sp-pin friendly ${selectedClass}"><span class="sp-pin-ico">${emoji}</span></div>`,
-      iconSize: [36, 36],
-      iconAnchor: [18, 18]
+      html: `<div class="sp-pin friendly ${selectedClass}">${getFriendlySvg(spot.subType)}</div>`,
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
     });
   }
 
   if (derived.trustState === "pending_verify") {
     return L.divIcon({
       className: "sp-div-icon",
-      html: `<div class="sp-pin warning-pending ${selectedClass} ${expiredClass}"><span class="sp-pin-ico">?</span></div>`,
-      iconSize: [34, 34],
-      iconAnchor: [17, 17]
+      html: `<div class="sp-pin warning-pending ${selectedClass} ${expiredClass}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.5 9.2a2.6 2.6 0 1 1 4.2 2c-.9.7-1.7 1.3-1.7 2.5"/><circle cx="12" cy="17.5" r="1" fill="currentColor" stroke="none"/></svg></div>`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
     });
   }
 
   return L.divIcon({
     className: "sp-div-icon",
-    html: `<div class="sp-pin warning-confirmed ${selectedClass} ${expiredClass}"><span class="sp-pin-ico">!</span></div>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18]
+    html: `<div class="sp-pin warning-confirmed ${selectedClass} ${expiredClass}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 7v6.5"/><circle cx="12" cy="17.2" r="1" fill="currentColor" stroke="none"/></svg></div>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 17]
   });
 }
 
 function createVespaRiderIcon(build) {
   const L = window.L;
-  const svg = renderVespaAvatarSvg(build?.liveryColors, 36);
+  const svg = renderVespaAvatarSvg(build?.liveryColors, 34);
   const plate = build?.plate || "PRIDE-946";
-  const accent = build?.accent || "#ff6b9d";
+  const ink = build?.liveryInk || "#3a1a5e";
   return L.divIcon({
     className: "sp-vespa-icon-wrap",
-    html: `<div class="sp-vespa-marker" style="--va:${accent}">
-      <span class="sp-vespa-pulse"></span>
-      <div class="sp-vespa-body">${svg}</div>
+    html: `<div class="sp-vespa-marker" style="--va:${ink}">
+      <div class="sp-vespa-disc">${svg}</div>
       <span class="sp-vespa-plate">${plate}</span>
     </div>`,
-    iconSize: [72, 62],
-    iconAnchor: [36, 32]
+    iconSize: [74, 62],
+    iconAnchor: [37, 30]
   });
 }
 
 function buildFallbackCampusRoute(origin, destination) {
-  // Realistic lit-road campus spine (光華路 26 巷 → 大孝館 → 大恩館 → 麥當勞 → 7-ELEVEN)
   const spine = [
-    [25.1373, 121.5413], // 光華路 26 巷
-    [25.1365, 121.5422], // 大孝館 205
-    [25.1378, 121.5435], // 大恩館
-    [25.1394, 121.5454], // 麥當勞陽明山
-    [25.1392, 121.5458], // 7-ELEVEN 文大門市
-    [25.1369, 121.5465]  // 山仔后派出所
+    [25.1373, 121.5413],
+    [25.1365, 121.5422],
+    [25.1378, 121.5435],
+    [25.1394, 121.5454],
+    [25.1392, 121.5458],
+    [25.1369, 121.5465]
   ];
   const distToDest = calcDistanceMeters(origin.lat, origin.lng, destination.lat, destination.lng);
   if (distToDest > 2500) {
@@ -126,7 +124,7 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
   const L = typeof window !== "undefined" ? window.L : null;
   let mainMap = null;
   let tileLayer = null;
-  let mapTheme = "dark";
+  let mapTheme = "light"; // Default daylight archival warm-paper map
   let pinLayer = null;
   let blurLayer = null;
   let routeLayer = null;
@@ -145,17 +143,19 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
   let rideRaf = 0;
   let isRiding = false;
 
-  function applyTiles(theme = "dark") {
+  function applyTiles(theme = "light") {
     if (!mainMap || !L) return;
-    mapTheme = theme === "light" ? "light" : "dark";
+    mapTheme = theme === "dark" ? "dark" : "light";
     const mapEl = document.getElementById("main-leaflet-map");
-    if (mapEl) mapEl.classList.toggle("theme-dark-tiles", mapTheme === "dark");
+    if (mapEl) {
+      mapEl.classList.toggle("theme-paper-tiles", mapTheme === "light");
+      mapEl.classList.toggle("theme-night-tiles", mapTheme === "dark");
+    }
     if (tileLayer) {
       mainMap.removeLayer(tileLayer);
       tileLayer = null;
     }
     let switchedFallback = false;
-    // Free, no-API-key OpenStreetMap tiles (styled dark obsidian via CSS in dark mode!)
     const layer = L.tileLayer(OSM_URL, {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19
@@ -163,9 +163,9 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
     layer.on("tileerror", () => {
       if (switchedFallback) return;
       switchedFallback = true;
-      const alt = L.tileLayer(ESRI_DARK_URL, {
+      const alt = L.tileLayer(ESRI_FALLBACK_URL, {
         attribution: "&copy; Esri",
-        maxZoom: 16
+        maxZoom: 18
       });
       alt.addTo(mainMap);
       if (tileLayer === layer) mainMap.removeLayer(layer);
@@ -179,7 +179,7 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
     if (!L) {
       const el = document.getElementById("main-leaflet-map");
       if (el) {
-        el.innerHTML = `<div class="map-offline-fallback">⚠️ 地圖套件尚未載入（可能處於離線初始狀態），仍可切換「3D 改裝車庫」、「5D 守護應變」與緊急專線。</div>`;
+        el.innerHTML = `<div class="map-offline-fallback">地圖套件尚未載入，目前可先使用「3D 改車」、「安全應變」與緊急專線。</div>`;
       }
       return false;
     }
@@ -192,7 +192,7 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
       zoomControl: false
     });
     L.control.zoom({ position: "bottomright" }).addTo(mainMap);
-    applyTiles("dark");
+    applyTiles("light");
 
     blurLayer = L.layerGroup().addTo(mainMap);
     routeLayer = L.layerGroup().addTo(mainMap);
@@ -237,23 +237,23 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
     pickLayer.clearLayers();
     if (showBlur) {
       L.circle([pickedCoords.lat, pickedCoords.lng], {
-        radius: 40,
-        color: "#ff6b9d",
-        weight: 2,
-        dashArray: "6 6",
-        fillColor: "#ff6b9d",
-        fillOpacity: 0.16
+        radius: 42,
+        color: "#c84b31",
+        weight: 1.5,
+        dashArray: "5 5",
+        fillColor: "#c84b31",
+        fillOpacity: 0.14
       }).addTo(pickLayer);
     }
     const marker = L.marker([pickedCoords.lat, pickedCoords.lng], {
       icon: L.divIcon({
         className: "sp-div-icon",
-        html: `<div class="sp-pin draft-pick"><span class="sp-pin-ico">📍</span></div>`,
+        html: `<div class="sp-pin draft-pick"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 20s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="9" r="2.2"/></svg></div>`,
         iconSize: [34, 34],
-        iconAnchor: [17, 30]
+        iconAnchor: [17, 17]
       })
     });
-    marker.bindTooltip(showBlur ? "回報選點（送出時自動模糊 30–50m）" : "友善空間精確座標", { direction: "top" });
+    marker.bindTooltip(showBlur ? "回報選點（送出自動偏移 30–50m）" : "友善空間精確座標", { direction: "top" });
     marker.addTo(pickLayer);
   }
 
@@ -271,14 +271,14 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
       const derived = deriveSpotStatus(spot);
       if (spot.type === "warning") {
         const isPending = derived.trustState === "pending_verify";
-        const col = isPending ? "#ffd24c" : "#ff6e52";
+        const col = isPending ? "#b87c1e" : "#c84b31";
         L.circle([spot.lat, spot.lng], {
           radius: 44,
           color: col,
-          weight: 1.8,
-          dashArray: "6 5",
+          weight: 1.5,
+          dashArray: "5 5",
           fillColor: col,
-          fillOpacity: derived.expired ? 0.08 : 0.18
+          fillOpacity: derived.expired ? 0.06 : 0.14
         }).addTo(blurLayer);
       }
 
@@ -287,14 +287,15 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
       });
       const badgeText =
         spot.type === "friendly"
-          ? "友善亮燈守護"
+          ? "友善亮燈"
           : derived.trustState === "pending_verify"
             ? "待確認 (<3)"
-            : "暗處提醒・模糊保護";
+            : "暗處提醒";
 
       marker.bindTooltip(`${spot.name} · ${badgeText}`, {
         direction: "top",
-        offset: [0, -12]
+        offset: [0, -14],
+        className: "sp-tooltip"
       });
 
       marker.on("click", () => {
@@ -327,7 +328,7 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
 
   function flyToZone(lat, lng, zoom = 16) {
     if (!mainMap) return;
-    mainMap.flyTo([lat, lng], zoom, { duration: 0.75 });
+    mainMap.flyTo([lat, lng], zoom, { duration: 0.7 });
   }
 
   function invalidateSize() {
@@ -342,26 +343,26 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
     userLayer.clearLayers();
     L.circle([userLocation.lat, userLocation.lng], {
       radius: Math.min(120, Math.max(20, userLocation.accuracy || 35)),
-      color: "#33ebff",
-      fillColor: "#33ebff",
-      fillOpacity: 0.14,
+      color: "#1d4ed8",
+      fillColor: "#1d4ed8",
+      fillOpacity: 0.12,
       weight: 1.5
     }).addTo(userLayer);
     L.circleMarker([userLocation.lat, userLocation.lng], {
-      radius: 7,
+      radius: 6.5,
       color: "#ffffff",
       weight: 2.5,
-      fillColor: "#2596ff",
+      fillColor: "#1d4ed8",
       fillOpacity: 1
     })
-      .bindTooltip("你目前的位置", { direction: "top" })
+      .bindTooltip("目前位置", { direction: "top", className: "sp-tooltip" })
       .addTo(userLayer);
   }
 
   function locateUser({ flyTo = true } = {}) {
     return new Promise((resolve, reject) => {
       if (typeof navigator === "undefined" || !navigator.geolocation) {
-        reject(new Error("此瀏覽器不支援 GPS 定位功能"));
+        reject(new Error("此瀏覽器不支援定位功能"));
         return;
       }
       navigator.geolocation.getCurrentPosition(
@@ -373,13 +374,13 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
           };
           renderUserMarker();
           if (flyTo && mainMap) {
-            mainMap.flyTo([userLocation.lat, userLocation.lng], 17, { duration: 0.7 });
+            mainMap.flyTo([userLocation.lat, userLocation.lng], 17, { duration: 0.65 });
           }
           resolve(userLocation);
         },
         (err) => {
           let msg = "無法取得定位，已以文化大學華岡校區為中心";
-          if (err && err.code === 1) msg = "尚未開啟定位權限，可用「點地圖選點」或直接瀏覽";
+          if (err && err.code === 1) msg = "未開啟定位權限，可使用「點地圖選點」或直接瀏覽";
           reject(new Error(msg));
         },
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
@@ -406,25 +407,24 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
   function drawRoutePolyline(coords, isFallback) {
     if (!L || !mainMap || !routeLayer) return;
     routeLayer.clearLayers();
-    // Outer soft neon glow
+    // Subtle crisp white casing for legibility on both paper and night maps
     L.polyline(coords, {
-      color: "#3df28e",
-      weight: 12,
-      opacity: 0.24,
+      color: "#ffffff",
+      weight: 9,
+      opacity: 0.85,
       lineCap: "round",
       lineJoin: "round"
     }).addTo(routeLayer);
-    // Crisp animated dashed core
     const poly = L.polyline(coords, {
-      color: "#4cffb3",
+      color: "#146c43",
       weight: 4.5,
       opacity: 0.96,
-      dashArray: isFallback ? "9 8" : "12 7",
+      dashArray: isFallback ? "9 8" : "10 6",
       lineCap: "round",
       className: "sp-route-dash"
     }).addTo(routeLayer);
     try {
-      mainMap.fitBounds(poly.getBounds(), { padding: [84, 84], maxZoom: 17 });
+      mainMap.fitBounds(poly.getBounds(), { padding: [96, 96], maxZoom: 17 });
     } catch {
       // ignore bounds error
     }
@@ -452,16 +452,10 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
       if (d <= 6000 && d > 30) destination = selectedSpot;
     }
     if (!destination) {
-      const sorted = [...friendlySpots].sort(
-        (a, b) =>
-          calcDistanceMeters(origin.lat, origin.lng, b.lat, b.lng) -
-          calcDistanceMeters(origin.lat, origin.lng, a.lat, a.lng)
-      );
-      // Pick a scenic campus 24H hub (7-ELEVEN or 山仔后派出所) if available so the ride looks great
       destination =
         friendlySpots.find((s) => s.id === "seed-711-pccu") ||
         friendlySpots.find((s) => s.id === "seed-police-shanzihou") ||
-        sorted[0];
+        friendlySpots[0];
     }
 
     const warningSpots = spots.filter((s) => s.type === "warning");
@@ -516,7 +510,6 @@ export function createMapManager({ onSelectSpot, onPickCoords }) {
     updateVespaMarker(vespaBuild, lastRouteCoords[0]);
     isRiding = true;
 
-    // Precompute cumulative segment distances
     const cum = [0];
     for (let i = 1; i < lastRouteCoords.length; i++) {
       cum.push(

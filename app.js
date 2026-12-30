@@ -14,6 +14,7 @@ import {
 } from "./js/map-module.js";
 import { initSosTools } from "./js/sos-tools.js";
 import {
+  applyChameleonTheme,
   loadVespaBuild,
   loadVespaGarageCount,
   renderVespaAvatarSvg,
@@ -21,7 +22,10 @@ import {
 } from "./js/vespa-bridge.js";
 
 const PROFILE_STORAGE_KEY = "safepride_profile_v2";
-const AVATAR_EMOJIS = ["👑", "🧑🏾", "🧢"];
+
+function stripEmoji(s) {
+  return String(s || "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/gu, "").trim();
+}
 
 function escapeHtml(str) {
   return String(str)
@@ -78,19 +82,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   let petitionCount = 128;
   let currentReportTypeIdx = 0;
   let mapFilter = "all";
+  let currentView = "map";
   let currentScenarioKey = "campus_bus";
   let currentBystanderKey = "distract";
   let draftReportCoords = null;
   let vespaFrameLoaded = false;
   let activeVespa = loadVespaBuild();
-  let garageCount = loadVespaGarageCount();
+  let vespaPollTimer = 0;
 
   function saveProfile() {
-    try {
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-    } catch {
-      // ignore storage quota errors
-    }
+    try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile)); } catch { /* ignore */ }
   }
 
   function showToast(msg) {
@@ -99,7 +100,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     toast.textContent = msg;
     toast.classList.remove("hidden");
     clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => toast.classList.add("hidden"), 2800);
+    showToast._timer = setTimeout(() => toast.classList.add("hidden"), 2600);
   }
 
   function openModal(title, html) {
@@ -120,12 +121,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     profile.coins += coinsDelta;
     profile.gems += gemsDelta;
     saveProfile();
-    renderHud();
     renderPassportView();
-    const parts = [];
-    if (coinsDelta) parts.push(`+${coinsDelta} ⭐`);
-    if (gemsDelta) parts.push(`+${gemsDelta} 💎`);
-    showToast(parts.length ? `${reason}（${parts.join(" ")}）` : reason);
+    showToast(reason);
   }
 
   function unlockBadge(badgeName) {
@@ -154,89 +151,82 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  /* ================= 2-Mode Apple-Maps Sidebar Helpers ================= */
+  function showSpotDetail(spotId) {
+    profile.selectedSpotId = spotId;
+    saveProfile();
+    document.getElementById("map-drawer")?.classList.remove("collapsed");
+    document.getElementById("drawer-open-btn")?.classList.add("hidden");
+    document.getElementById("panel-browse")?.classList.add("hidden");
+    document.getElementById("panel-detail")?.classList.remove("hidden");
+    renderMapUI();
+    const target = spots.find((s) => s.id === spotId);
+    if (target) mapManager.focusSpot(target);
+  }
+
+  function showSpotList() {
+    document.getElementById("panel-detail")?.classList.add("hidden");
+    document.getElementById("panel-browse")?.classList.remove("hidden");
+  }
+
+  document.getElementById("detail-back-btn")?.addEventListener("click", showSpotList);
+
   /* ================= 地圖管理器 ================= */
   const mapManager = createMapManager({
-    onSelectSpot: (spotId) => {
-      profile.selectedSpotId = spotId;
-      saveProfile();
-      renderMapUI();
-      const target = spots.find((s) => s.id === spotId);
-      if (target) mapManager.focusSpot(target);
-    },
+    onSelectSpot: (spotId) => showSpotDetail(spotId),
     onPickCoords: ({ lat, lng }) => {
       draftReportCoords = { lat, lng, label: `地圖選點 (${lat.toFixed(4)}, ${lng.toFixed(4)})` };
       updateCoordStatusText();
       document.getElementById("pick-mode-banner")?.classList.add("hidden");
       document.getElementById("report-drawer")?.classList.remove("hidden");
-      showToast("已鎖定回報座標！警示點送出時將自動偏移 30–50m");
+      showToast("已鎖定座標，警示點送出時將自動模糊 30–50m");
     }
   });
   mapManager.init();
 
-  /* ================= Vespa 3D 同源同步橋接 ================= */
+  /* ================= Vespa Chameleon Theme & State Sync ================= */
   function renderVespaUI(build, gCount) {
     activeVespa = build;
-    garageCount = gCount;
+    // Repaint the entire SafePride UI to match the user's chosen Vespa livery
+    applyChameleonTheme(build);
 
-    // Topbar pill
-    const tbSw = document.getElementById("topbar-vespa-swatch");
-    const tbLbl = document.getElementById("topbar-vespa-label");
-    if (tbSw) tbSw.style.background = build.liveryCss;
-    if (tbLbl) tbLbl.textContent = `${build.modelShort} · ${build.plate}`;
+    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    const setBg = (id, bg) => { const el = document.getElementById(id); if (el) el.style.background = bg; };
 
-    // Map drawer hero card
-    const hBar = document.getElementById("hero-livery-bar");
+    setBg("topbar-vespa-swatch", build.liveryCss);
+    setTxt("topbar-vespa-label", `${build.modelShort} · ${build.plate}`);
+
+    setBg("hero-livery-bar", build.liveryCss);
     const hSvg = document.getElementById("hero-vespa-svg");
-    const hModel = document.getElementById("hero-vespa-model");
-    const hPlate = document.getElementById("hero-vespa-plate");
-    const hPrice = document.getElementById("hero-vespa-price");
-    if (hBar) hBar.style.background = build.liveryCss;
-    if (hSvg) hSvg.innerHTML = renderVespaAvatarSvg(build.liveryColors, 36);
-    if (hModel) hModel.textContent = build.modelLabel;
-    if (hPlate) hPlate.textContent = build.plate;
-    if (hPrice) hPrice.textContent = `示意 ${build.totalFormatted}`;
+    if (hSvg) hSvg.innerHTML = renderVespaAvatarSvg(build.liveryColors, 32);
+    setTxt("hero-vespa-model", build.modelLabel);
+    setTxt("hero-vespa-plate", build.plate);
+    setTxt("hero-vespa-price", build.totalFormatted);
 
-    // Vespa 3D Studio bridge bar
-    const vbSw = document.getElementById("vb-swatch");
-    const vbLbl = document.getElementById("vb-label");
-    const vbPrice = document.getElementById("vb-price");
-    if (vbSw) vbSw.style.background = build.liveryCss;
-    if (vbLbl) vbLbl.textContent = `${build.modelShort} · ${build.plate}`;
-    if (vbPrice) vbPrice.textContent = `示意 ${build.totalFormatted}`;
+    setBg("vb-swatch", build.liveryCss);
+    setTxt("vb-label", `${build.modelShort} · ${build.plate}`);
+    setTxt("vb-price", build.totalFormatted);
 
-    // Passport Vespa spec card
-    const ppBan = document.getElementById("pp-livery-banner");
+    setBg("pp-livery-banner", build.liveryCss);
     const ppSvg = document.getElementById("pp-vespa-svg");
-    const ppModel = document.getElementById("pp-model-name");
-    const ppPlate = document.getElementById("pp-plate");
-    const ppLiv = document.getElementById("pp-livery-name");
-    const ppCal = document.getElementById("pp-caliper");
-    const ppShk = document.getElementById("pp-shock");
-    const ppExh = document.getElementById("pp-exhaust");
-    const ppGar = document.getElementById("pp-garage-count");
-    const ppTot = document.getElementById("pp-total");
-    if (ppBan) ppBan.style.background = build.liveryCss;
-    if (ppSvg) ppSvg.innerHTML = renderVespaAvatarSvg(build.liveryColors, 58);
-    if (ppModel) ppModel.textContent = build.modelLabel;
-    if (ppPlate) ppPlate.textContent = build.plate;
-    if (ppLiv) ppLiv.textContent = build.liveryLabel;
-    if (ppCal) ppCal.textContent = build.caliperLabel;
-    if (ppShk) ppShk.textContent = build.shockLabel;
-    if (ppExh) ppExh.textContent = build.exhaustLabel;
-    if (ppGar) ppGar.textContent = `${gCount} / 12 台`;
-    if (ppTot) ppTot.textContent = build.totalFormatted;
+    if (ppSvg) ppSvg.innerHTML = renderVespaAvatarSvg(build.liveryColors, 54);
+    setTxt("pp-model-name", build.modelLabel);
+    setTxt("pp-plate", build.plate);
+    setTxt("pp-livery-name", build.liveryLabel);
+    setTxt("pp-caliper", build.caliperLabel);
+    setTxt("pp-shock", build.shockLabel);
+    setTxt("pp-exhaust", build.exhaustLabel);
+    setTxt("pp-garage-count", `${gCount} / 12 台`);
+    setTxt("pp-total", build.totalFormatted);
 
-    // Ride telemetry HUD dot & plate
-    const rtDot = document.getElementById("rt-livery-dot");
-    const rtPlate = document.getElementById("rt-plate");
-    if (rtDot) rtDot.style.background = build.liveryCss;
-    if (rtPlate) rtPlate.textContent = build.plate;
+    setBg("rt-livery-dot", build.liveryCss);
+    setTxt("rt-plate", build.plate);
 
-    // Keep live map Vespa marker synced
     mapManager.updateVespaMarker(build);
   }
 
   const vespaWatcher = watchVespaBuild(renderVespaUI);
+  window.addEventListener("focus", () => vespaWatcher.refresh());
 
   /* ================= SOS 工具箱 ================= */
   const sosTools = initSosTools({
@@ -247,8 +237,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   /* ================= 分頁切換 ================= */
+  function stopVespaPolling() {
+    if (vespaPollTimer) { clearInterval(vespaPollTimer); vespaPollTimer = 0; }
+  }
+
   function switchView(viewName) {
-    // Always re-sync Vespa build when leaving 3D studio
+    currentView = viewName;
     vespaWatcher.refresh();
 
     document.querySelectorAll(".seg-tab").forEach((btn) => {
@@ -261,6 +255,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     if (viewName === "map") {
+      stopVespaPolling();
       mapManager.invalidateSize();
       mapManager.updateVespaMarker(activeVespa);
     } else if (viewName === "vespa") {
@@ -269,8 +264,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (frame) frame.src = "./vespa/index.html";
         vespaFrameLoaded = true;
       }
-    } else if (viewName === "passport") {
-      renderPassportView();
+      // Same-origin live sync while the user edits paint/model inside the iframe
+      stopVespaPolling();
+      vespaPollTimer = setInterval(() => vespaWatcher.refresh(), 800);
+    } else {
+      stopVespaPolling();
+      if (viewName === "passport") renderPassportView();
     }
   }
 
@@ -282,29 +281,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("hero-edit-vespa-btn")?.addEventListener("click", () => switchView("vespa"));
   document.getElementById("pp-open-vespa-btn")?.addEventListener("click", () => switchView("vespa"));
   document.getElementById("ride-to-map-btn")?.addEventListener("click", () => {
-    const updated = vespaWatcher.refresh();
+    const updated = vespaWatcher.forceRefresh();
     switchView("map");
-    showToast(`已同步愛車：${updated.modelShort} · ${updated.liveryShort} · ${updated.plate}`);
+    showToast(`已同步 ${updated.modelShort} · ${updated.liveryShort}`);
   });
   document.getElementById("pp-ride-map-btn")?.addEventListener("click", () => {
     switchView("map");
     triggerRouteAndRide();
   });
 
-  /* ================= HUD 渲染 ================= */
-  function renderHud() {
-    const cEl = document.getElementById("hud-coins");
-    const gEl = document.getElementById("hud-gems");
-    if (cEl) cEl.textContent = String(profile.coins);
-    if (gEl) gEl.textContent = String(profile.gems);
-
-    const badge = document.getElementById("sync-mode-badge");
-    if (badge) {
-      badge.textContent = dataService.getMode() === "cloud" ? "雲端同步中" : "本地模式";
-    }
-  }
-
-  /* ================= 地圖視圖渲染 ================= */
+  /* ================= 地圖介面渲染 ================= */
   function renderNearestShelter() {
     const origin = mapManager.getUserLocation() || APP_CONFIG.fallbackOrigin;
     const priority = getVisibleSpots().filter(
@@ -321,7 +307,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const dEl = document.getElementById("nearest-shelter-dist");
     const navEl = document.getElementById("nearest-shelter-nav");
     if (nEl) nEl.textContent = best.name.replace(/（.*）/, "");
-    if (dEl) dEl.textContent = `距參考點約 ${formatDistance(bestDist)}`;
+    if (dEl) dEl.textContent = formatDistance(bestDist);
     if (navEl) navEl.href = getGoogleMapsNavUrl(best.lat, best.lng);
   }
 
@@ -329,57 +315,53 @@ document.addEventListener("DOMContentLoaded", async () => {
     const visible = getVisibleSpots();
     const spot = visible.find((s) => s.id === profile.selectedSpotId) || visible[0];
     if (!spot) return;
-    profile.selectedSpotId = spot.id;
 
     const derived = deriveSpotStatus(spot);
     const origin = mapManager.getUserLocation() || APP_CONFIG.fallbackOrigin;
     const dist = calcDistanceMeters(origin.lat, origin.lng, spot.lat, spot.lng);
 
     const bEl = document.getElementById("pi-badge");
+    const privEl = document.getElementById("pi-privacy-note");
     if (bEl) {
       if (spot.type === "friendly") {
-        bEl.className = "pi-badge friendly";
-        bEl.textContent = "● 友善亮燈守護";
+        bEl.className = "status-tag friendly";
+        bEl.textContent = "友善亮燈守護";
+        privEl?.classList.add("hidden");
       } else if (derived.trustState === "pending_verify") {
-        bEl.className = "pi-badge pending";
-        bEl.textContent = `⚠ 待確認 (${spot.confirmations}/${APP_CONFIG.confirmThreshold})`;
+        bEl.className = "status-tag pending";
+        bEl.textContent = `待確認 (${spot.confirmations}/${APP_CONFIG.confirmThreshold})`;
+        privEl?.classList.remove("hidden");
       } else {
-        bEl.className = "pi-badge warning";
-        bEl.textContent = derived.expired ? "⚠ 歷史提醒" : "⚠ 暗處提醒・模糊保護";
+        bEl.className = "status-tag warning";
+        bEl.textContent = derived.expired ? "歷史提醒" : "暗處提醒";
+        privEl?.classList.remove("hidden");
       }
     }
 
-    const dEl = document.getElementById("pi-distance");
-    const tEl = document.getElementById("pi-title");
-    const aEl = document.getElementById("pi-address");
-    const descEl = document.getElementById("pi-desc");
+    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setTxt("pi-distance", `約 ${formatDistance(dist)}`);
+    setTxt("pi-title", spot.name);
+    setTxt("pi-address", spot.address || spot.zone);
+    setTxt("pi-desc", spot.desc);
+
     const navEl = document.getElementById("pi-nav-link");
-    const vBtn = document.getElementById("verify-pin-btn");
-    if (dEl) dEl.textContent = `約 ${formatDistance(dist)}`;
-    if (tEl) tEl.textContent = spot.name;
-    if (aEl) aEl.textContent = spot.address || spot.zone;
-    if (descEl) descEl.textContent = spot.desc;
     if (navEl) navEl.href = getGoogleMapsNavUrl(spot.lat, spot.lng);
+
+    const vBtn = document.getElementById("verify-pin-btn");
     if (vBtn) {
       const done = profile.confirmedSpotIds.includes(spot.id);
-      vBtn.textContent = done ? `✓ 已確認 (+${spot.confirmations})` : `👍 確認 (${spot.confirmations}) +10⭐`;
+      vBtn.textContent = done ? `已確認 (${spot.confirmations})` : `確認資訊 (${spot.confirmations})`;
     }
   }
 
   function renderMapUI() {
     const visible = getVisibleSpots();
     const filtered = getFilteredSpots();
-    const friendlyCnt = visible.filter((s) => s.type === "friendly").length;
-    const warnCnt = visible.filter((s) => s.type === "warning").length;
-
-    const cAll = document.getElementById("cnt-all");
-    const cFr = document.getElementById("cnt-friendly");
-    const cWr = document.getElementById("cnt-warning");
-    const lCnt = document.getElementById("map-list-count");
-    if (cAll) cAll.textContent = String(visible.length);
-    if (cFr) cFr.textContent = String(friendlyCnt);
-    if (cWr) cWr.textContent = String(warnCnt);
-    if (lCnt) lCnt.textContent = String(filtered.length);
+    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setTxt("cnt-all", String(visible.length));
+    setTxt("cnt-friendly", String(visible.filter((s) => s.type === "friendly").length));
+    setTxt("cnt-warning", String(visible.filter((s) => s.type === "warning").length));
+    setTxt("map-list-count", String(filtered.length));
 
     mapManager.renderMarkers({ spots: filtered, selectedSpotId: profile.selectedSpotId });
     renderNearestShelter();
@@ -399,23 +381,17 @@ document.addEventListener("DOMContentLoaded", async () => {
               <small>${escapeHtml(s.zone)}</small>
             </span>
           </span>
-          <span class="sr-cnt">+${s.confirmations}</span>
+          <span class="sr-cnt">${s.confirmations}</span>
         </button>`;
       }).join("");
 
       listEl.querySelectorAll(".spot-row").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          profile.selectedSpotId = btn.dataset.spotId;
-          saveProfile();
-          renderMapUI();
-          const target = spots.find((x) => x.id === profile.selectedSpotId);
-          if (target) mapManager.focusSpot(target);
-        });
+        btn.addEventListener("click", () => showSpotDetail(btn.dataset.spotId));
       });
     }
   }
 
-  /* ================= 安全路線與 Vespa 騎乘預演 ================= */
+  /* ================= 安全路線與騎乘預演 ================= */
   async function handleToggleRoute(forceState) {
     const selected = spots.find((s) => s.id === profile.selectedSpotId) || null;
     const res = await mapManager.toggleSafeRoute(getVisibleSpots(), selected, forceState);
@@ -424,17 +400,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!res.active) {
       document.getElementById("ride-telemetry-hud")?.classList.add("hidden");
-      if (btn) btn.textContent = "🛡️ 規劃安全路線";
+      if (btn) btn.textContent = "規劃安全路線";
       banner?.classList.add("hidden");
       return res;
     }
 
-    if (btn) btn.textContent = "✕ 清除安全路線";
+    if (btn) btn.textContent = "清除路線";
     if (banner) {
       banner.classList.remove("hidden");
-      banner.textContent = `已連線至「${res.destSpot.name.replace(/（.*）/, "")}」· 約 ${formatDistance(res.distanceMeters)}（步行 ${res.durationMinutes} 分 / 避開 ${res.avoidedWarnings} 處提醒區）`;
+      banner.textContent = `前往「${res.destSpot.name.replace(/（.*）/, "")}」· ${formatDistance(res.distanceMeters)}，避開 ${res.avoidedWarnings} 處提醒區`;
     }
-    showToast(`安全路線已規劃（約 ${formatDistance(res.distanceMeters)}）`);
+    showToast(`安全路線已規劃（${formatDistance(res.distanceMeters)}）`);
     return res;
   }
 
@@ -455,9 +431,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (remEl) remEl.textContent = formatDistance(p.remainingMeters);
       if (avEl) avEl.textContent = String(p.avoidedWarnings);
       if (destEl) destEl.textContent = p.destName.replace(/（.*）/, "");
-      if (p.done) showToast(`已平安抵達「${p.destName.replace(/（.*）/, "")}」！`);
+      if (p.done) showToast(`已抵達「${p.destName.replace(/（.*）/, "")}」`);
     });
-    if (started) showToast(`🛵 ${activeVespa.plate} 正沿綠色安全路線出發！`);
+    if (started) showToast(`${activeVespa.plate} 正沿安全路線行駛`);
   }
 
   document.getElementById("toggle-safe-route-btn")?.addEventListener("click", () => handleToggleRoute());
@@ -467,7 +443,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("ride-telemetry-hud")?.classList.add("hidden");
   });
 
-  // Filters, zones, theme, search, drawer collapse
   document.querySelectorAll("#map-filter-bar .f-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       mapFilter = btn.dataset.filter;
@@ -483,10 +458,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   document.getElementById("map-theme-btn")?.addEventListener("click", (e) => {
-    const btn = e.currentTarget;
-    const next = mapManager.getMapTheme() === "dark" ? "light" : "dark";
+    const next = mapManager.getMapTheme() === "light" ? "dark" : "light";
     mapManager.setMapTheme(next);
-    btn.innerHTML = next === "dark" ? "🌙 <span>暗夜</span>" : "☀️ <span>日間</span>";
+    e.currentTarget.textContent = next === "light" ? "夜間地圖" : "日間地圖";
   });
 
   document.getElementById("map-search-input")?.addEventListener("input", renderMapUI);
@@ -505,13 +479,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       const loc = await mapManager.locateUser({ flyTo: true });
       mapManager.updateVespaMarker(activeVespa, [loc.lat, loc.lng]);
       renderMapUI();
-      showToast("已定位並將愛車停放至你的目前位置");
+      showToast("已更新目前位置");
     } catch (err) {
       showToast(err.message);
     }
   });
 
-  // Verify & flag selected spot
   document.getElementById("verify-pin-btn")?.addEventListener("click", async () => {
     const spot = spots.find((s) => s.id === profile.selectedSpotId);
     if (!spot) return;
@@ -524,7 +497,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       profile.confirmedSpotIds.push(spot.id);
       spot.confirmations = Number.isFinite(res.confirmations) ? res.confirmations : (spot.confirmations || 0) + 1;
       saveProfile();
-      addReward(10, 0, "感謝確認安全資訊");
+      addReward(10, 0, "已確認此據點資訊");
       renderMapUI();
     }
   });
@@ -533,22 +506,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     const spot = spots.find((s) => s.id === profile.selectedSpotId);
     if (!spot) return;
     if (profile.flaggedSpotIds.includes(spot.id)) {
-      showToast("你已回報檢舉過此筆資訊");
+      showToast("你已回報過這筆資訊");
       return;
     }
     const res = await dataService.flagSpot(spot.id, "社群回報不實資訊", false);
-    if (!res?.ok) { showToast(res?.error || "檢舉未成功"); return; }
+    if (!res?.ok) { showToast(res?.error || "回報未成功"); return; }
     profile.flaggedSpotIds.push(spot.id);
     saveProfile();
-    showToast(res.hidden ? "此標記已達門檻並暫時隱藏待審核" : "已記錄檢舉，達 3 人將暫時隱藏待審核");
+    showToast(res.hidden ? "已達門檻並暫時隱藏" : "已記錄回報異常");
     renderMapUI();
   });
 
-  /* ================= 滑出式匿名回報抽屜 ================= */
+  /* ================= 匿名回報抽屜 ================= */
   function updateCoordStatusText() {
     const el = document.getElementById("rep-coord-status");
-    if (!el) return;
-    el.textContent = draftReportCoords ? `📍 ${draftReportCoords.label}` : "📍 使用所選區域預設座標";
+    if (el) el.textContent = draftReportCoords ? draftReportCoords.label : "使用所選區域預設座標";
   }
 
   function renderReportTypes() {
@@ -557,7 +529,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!grid) return;
     grid.innerHTML = REPORT_TYPES.map((t, i) => `
       <button type="button" class="rt-btn ${i === currentReportTypeIdx ? "active" : ""}" data-idx="${i}">
-        ${escapeHtml(t.label)}
+        ${escapeHtml(stripEmoji(t.label))}
       </button>`).join("");
     grid.querySelectorAll(".rt-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -567,9 +539,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     const rt = REPORT_TYPES[currentReportTypeIdx];
     if (priv) {
-      priv.innerHTML = rt.needsBlur
-        ? "🛡️ 送出時自動隨機偏移 <strong>30–50 公尺</strong>；滿 3 人確認才轉正式提醒、30 天自動到期。"
-        : "💚 友善亮燈空間將以真實座標標記，讓同學安心導航前往。";
+      priv.textContent = rt.needsBlur
+        ? "送出時自動隨機偏移 30–50 公尺；滿 3 人確認才轉正式提醒、30 天自動到期。"
+        : "友善空間將以精確座標標記，方便同學導航前往。";
     }
   }
 
@@ -605,7 +577,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("report-drawer")?.classList.add("hidden");
     document.getElementById("pick-mode-banner")?.classList.remove("hidden");
     mapManager.setPickMode(true, REPORT_TYPES[currentReportTypeIdx].needsBlur);
-    showToast("請在地圖上點擊要回報的位置");
   });
   document.getElementById("pick-cancel-btn")?.addEventListener("click", () => {
     mapManager.setPickMode(false);
@@ -628,17 +599,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     if (!res?.ok) {
-      showToast(res?.error || "回報送出失敗，請稍後再試");
+      showToast(res?.error || "回報送出失敗");
       return;
     }
 
     spots.unshift(res.spot);
-    profile.selectedSpotId = res.spot.id;
+    const bm = res.blurMeters || res.offsetMeters || 0;
     profile.userReports.unshift({
       id: res.spot.id,
       name: res.spot.name,
       zone: res.spot.zone,
-      offsetMeters: res.blurMeters || res.offsetMeters || 0,
+      offsetMeters: bm,
       createdAt: new Date().toLocaleString("zh-TW", { hour12: false })
     });
     if (noteEl) noteEl.value = "";
@@ -647,14 +618,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateCoordStatusText();
     document.getElementById("report-drawer")?.classList.add("hidden");
 
-    const bm = res.blurMeters || res.offsetMeters || 0;
     unlockBadge("匿名守護通報員");
-    addReward(20, 5, typeObj.needsBlur && bm ? `已匿名回報（偏移 ${bm}m 保護位置）` : "感謝點亮友善據點");
-    renderMapUI();
-    mapManager.focusSpot(res.spot);
+    addReward(20, 5, typeObj.needsBlur && bm ? `已匿名送出（偏移 ${bm}m）` : "已新增友善據點");
+    showSpotDetail(res.spot.id);
   });
 
-  /* ================= 5D 守護應變視圖 ================= */
+  /* ================= 安全應變視圖 ================= */
   function renderScenarios() {
     const pillsEl = document.getElementById("sim-scenario-pills");
     const sitEl = document.getElementById("sim-situation-text");
@@ -664,7 +633,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     pillsEl.innerHTML = Object.entries(SCENARIOS).map(([key, sc]) => `
       <button type="button" class="sc-pill ${key === currentScenarioKey ? "active" : ""}" data-sc="${key}">
-        ${escapeHtml(sc.label)}
+        ${escapeHtml(stripEmoji(sc.label))}
       </button>`).join("");
     pillsEl.querySelectorAll(".sc-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -684,12 +653,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         optEl.querySelectorAll(".sim-opt-btn").forEach((b) => b.classList.remove("picked", "safe", "warn"));
         btn.classList.add("picked", opt.safe ? "safe" : "warn");
         if (guideEl) {
-          guideEl.innerHTML = `<strong>${opt.safe ? "✅ 推薦安全作法" : "⚠️ 風險提醒"}</strong><p>${escapeHtml(opt.guidance)}</p>`;
+          guideEl.innerHTML = `<strong>${opt.safe ? "建議作法" : "風險提醒"}</strong><p>${escapeHtml(stripEmoji(opt.guidance))}</p>`;
         }
         if (!profile.completedScenarios.includes(currentScenarioKey)) {
           profile.completedScenarios.push(currentScenarioKey);
           unlockBadge("實境應變行動家");
-          addReward(0, 10, "完成情境模擬演練");
+          addReward(0, 10, "已完成此情境演練");
         }
       });
     });
@@ -701,10 +670,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const scrEl = document.getElementById("bystander-script");
     if (!tabsEl) return;
 
-    tabsEl.innerHTML = Object.entries(BYSTANDER_GUIDES).map(([key, item]) => `
-      <button type="button" class="byst-btn ${key === currentBystanderKey ? "active" : ""}" data-bk="${key}">
-        ${escapeHtml(item.label.split(" ")[2] || item.label)}
-      </button>`).join("");
+    tabsEl.innerHTML = Object.entries(BYSTANDER_GUIDES).map(([key, item]) => {
+      const clean = stripEmoji(item.label).replace(/^\d+\.\s*/, "");
+      return `<button type="button" class="byst-btn ${key === currentBystanderKey ? "active" : ""}" data-bk="${key}">${escapeHtml(clean.split(" ")[0])}</button>`;
+    }).join("");
     tabsEl.querySelectorAll(".byst-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         currentBystanderKey = btn.dataset.bk;
@@ -723,9 +692,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!profile.practicedBystanders.includes(currentBystanderKey)) {
       profile.practicedBystanders.push(currentBystanderKey);
       unlockBadge("5D 溫暖旁觀者");
-      addReward(0, 5, "已複製旁觀者金句");
+      addReward(0, 5, "已複製金句");
     } else {
-      showToast("已複製金句到剪貼簿！");
+      showToast("已複製金句");
     }
   });
 
@@ -736,27 +705,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     const sel = spots.find((s) => s.id === profile.selectedSpotId) || null;
     const tmpl = dataService.build1999Template(sel);
     try { await navigator.clipboard.writeText(tmpl); } catch { /* ignore */ }
-    openModal("💡 1999 市政報修範例（已複製）", `<div class="sos-share-box">${escapeHtml(tmpl).replace(/\n/g, "<br/>")}</div>`);
+    openModal("1999 市政報修範本（已複製）", `<div class="sos-share-box">${escapeHtml(tmpl).replace(/\n/g, "<br/>")}</div>`);
   });
 
   /* ================= 護照視圖 ================= */
   function renderPassportView() {
-    const mc = document.getElementById("me-coins");
-    const mg = document.getElementById("me-gems");
-    const mr = document.getElementById("me-report-count");
-    const kp = document.getElementById("kpi-petition-count");
-    if (mc) mc.textContent = String(profile.coins);
-    if (mg) mg.textContent = String(profile.gems);
-    if (mr) mr.textContent = String(profile.userReports.length);
-    if (kp) kp.textContent = String(petitionCount);
+    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setTxt("me-coins", String(profile.coins));
+    setTxt("me-gems", String(profile.gems));
+    setTxt("me-report-count", String(profile.userReports.length));
+    setTxt("kpi-petition-count", String(petitionCount));
 
-    document.querySelectorAll("#hud-avatar-switcher .g-av").forEach((btn) => {
+    document.querySelectorAll("#hud-avatar-switcher .av-btn").forEach((btn) => {
       btn.classList.toggle("active", Number(btn.dataset.av) === profile.avatarIndex);
     });
 
     const bGrid = document.getElementById("me-badges-grid");
     if (bGrid) {
-      bGrid.innerHTML = profile.badges.map((b) => `<span class="badge-chip">🏅 ${escapeHtml(b)}</span>`).join("");
+      bGrid.innerHTML = profile.badges.map((b) => `<span class="badge-chip">${escapeHtml(b)}</span>`).join("");
     }
 
     const rList = document.getElementById("me-reports-list");
@@ -765,13 +731,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         ? profile.userReports.map((r) => `
             <div class="rh-item">
               <strong>${escapeHtml(r.name)}</strong>
-              <small>${escapeHtml(r.zone)} · ${r.offsetMeters ? `已模糊偏移 ${r.offsetMeters}m · ` : ""}${escapeHtml(r.createdAt || "")}</small>
+              <small>${escapeHtml(r.zone)}${r.offsetMeters ? ` · 偏移 ${r.offsetMeters}m` : ""} · ${escapeHtml(r.createdAt || "")}</small>
             </div>`).join("")
-        : "<div>尚未提交任何匿名回報，歡迎至「安全地圖」右下角試用。</div>";
+        : "<div>尚未提交任何匿名回報。</div>";
     }
   }
 
-  document.querySelectorAll("#hud-avatar-switcher .g-av").forEach((btn) => {
+  document.querySelectorAll("#hud-avatar-switcher .av-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       profile.avatarIndex = Number(btn.dataset.av);
       saveProfile();
@@ -781,7 +747,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("petition-btn")?.addEventListener("click", async () => {
     if (profile.petitioned) {
-      showToast("你已參與過本次連署，感謝支持！");
+      showToast("你已參與過本次連署");
       return;
     }
     const res = await dataService.submitPetition(profile.petitioned);
@@ -789,10 +755,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     petitionCount = Number(res?.count || petitionCount + 1);
     profile.petitioned = true;
     unlockBadge("校園點燈連署人");
-    addReward(15, 0, "感謝支持文大暗巷照明連署");
+    addReward(15, 0, "已參與文大暗巷照明連署");
   });
 
-  /* ================= 彈窗與離線狀態 ================= */
   document.getElementById("modal-close-btn")?.addEventListener("click", closeModal);
   document.getElementById("info-modal")?.addEventListener("click", (e) => {
     if (e.target.id === "info-modal") closeModal();
@@ -809,18 +774,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
-  /* ================= 啟動載入 ================= */
+  /* ================= 啟動 ================= */
   sosTools.bindEvents();
   renderReportTypes();
   renderScenarios();
   renderBystander();
-  renderHud();
   renderPassportView();
 
   spots = await dataService.fetchSpots();
   petitionCount = Number((await dataService.fetchPetitionCount()) || 128);
-  renderHud();
   renderMapUI();
   mapManager.updateVespaMarker(activeVespa);
   renderPassportView();
+  if (currentView === "vespa") vespaWatcher.refresh();
 });

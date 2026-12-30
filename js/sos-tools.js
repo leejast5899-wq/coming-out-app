@@ -4,6 +4,10 @@ import { calcDistanceMeters, formatDistance, getGoogleMapsNavUrl } from "./map-m
 
 const EMERGENCY_CONTACT_KEY = "safepride_emergency_contact_v1";
 
+function stripEmoji(s) {
+  return String(s || "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/gu, "").trim();
+}
+
 function loadEmergencyContact() {
   try {
     const raw = localStorage.getItem(EMERGENCY_CONTACT_KEY);
@@ -68,7 +72,7 @@ function createRingtonePlayer() {
         osc2.stop(now + offset + 0.21);
       });
     } catch {
-      // 瀏覽器未允許自動播放時靜默降級
+      // silent fallback
     }
   }
 
@@ -104,12 +108,12 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
     const contact = loadEmergencyContact();
     const customHtml = contact.phone
       ? `
-        <div class="sos-card urgent custom-contact-card">
+        <div class="sos-card urgent">
           <div class="sos-card-head">
-            <strong>💛 我的緊急聯絡人：${escapeHtml(contact.name || "信任友人")}（${escapeHtml(contact.phone)}）</strong>
-            <a class="sos-dial-btn" href="tel:${escapeHtml(contact.phone.replace(/[^\d+]/g, ""))}">📞 立即撥打</a>
+            <strong>我的緊急聯絡人：${escapeHtml(contact.name || "信任友人")}（${escapeHtml(contact.phone)}）</strong>
+            <a class="sos-dial-btn urgent" href="tel:${escapeHtml(contact.phone.replace(/[^\d+]/g, ""))}">立即撥打</a>
           </div>
-          <p>此聯絡人僅儲存於你自己的瀏覽器本機，不會上傳至任何伺服器。</p>
+          <p>僅儲存於本機瀏覽器，不會上傳至任何伺服器。</p>
         </div>
       `
       : "";
@@ -118,8 +122,8 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
       (item) => `
       <div class="sos-card ${item.urgent ? "urgent" : ""}">
         <div class="sos-card-head">
-          <strong>${escapeHtml(item.title)}</strong>
-          <a class="sos-dial-btn ${item.urgent ? "urgent" : ""}" href="${escapeHtml(item.tel)}">📞 ${escapeHtml(item.btnText)}</a>
+          <strong>${escapeHtml(stripEmoji(item.title))}</strong>
+          <a class="sos-dial-btn ${item.urgent ? "urgent" : ""}" href="${escapeHtml(item.tel)}">${escapeHtml(stripEmoji(item.btnText))}</a>
         </div>
         <p>${escapeHtml(item.desc)}</p>
       </div>
@@ -144,39 +148,39 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
 
     const mapsLink = `https://maps.google.com/?q=${coords.lat},${coords.lng}`;
     const msg = isRealGps
-      ? `【SafePride 平安回報】我目前在這個位置，請幫我留意平安到家：${mapsLink}`
-      : `【SafePride 平安回報】目前未取得 GPS（以下為文化大學參考位置），請聯繫確認我的狀況：${mapsLink}`;
+      ? `【平安回報】我目前在這個位置，請幫我留意平安到家：${mapsLink}`
+      : `【平安回報】未取得 GPS，以下為文化大學參考位置：${mapsLink}`;
 
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({
-          title: "SafePride 即時平安位置分享",
+          title: "SafePride 平安位置分享",
           text: msg,
           url: mapsLink
         });
-        showToast("已開啟系統分享即時位置！");
+        showToast("已開啟系統分享位置");
         return;
       } catch {
-        // 使用者取消或不支援時退回複製＋社群快捷
+        // fallback below
       }
     }
 
     try {
       await navigator.clipboard.writeText(msg);
-      showToast("已複製即時位置文字，可貼給親友！");
+      showToast("已複製位置文字");
     } catch {
-      // ignore clipboard error
+      // ignore
     }
 
     const lineHref = `https://line.me/R/msg/text/?${encodeURIComponent(msg)}`;
     const smsHref = `sms:?&body=${encodeURIComponent(msg)}`;
     openModal(
-      "📍 一鍵分享即時安全位置",
-      `<p>${isRealGps ? "已取得你目前的 GPS 座標" : "尚未取得 GPS 權限，已帶入文化大學參考座標"}：</p>
+      "分享即時位置",
+      `<p>${isRealGps ? "已取得目前 GPS 座標" : "未開啟 GPS，已帶入文化大學參考座標"}：</p>
        <div class="sos-share-box">${escapeHtml(msg)}</div>
-       <div class="sos-action-row" style="margin-top:12px;">
-         <a class="sos-tool-btn primary" href="${escapeHtml(lineHref)}" target="_blank" rel="noopener noreferrer">💬 用 LINE 傳給親友</a>
-         <a class="sos-tool-btn" href="${escapeHtml(smsHref)}">✉️ 用簡訊傳送</a>
+       <div class="sos-modal-tools">
+         <a class="sos-tool-btn primary" href="${escapeHtml(lineHref)}" target="_blank" rel="noopener noreferrer">以 LINE 傳送</a>
+         <a class="sos-tool-btn" href="${escapeHtml(smsHref)}">以簡訊傳送</a>
        </div>`
     );
   }
@@ -185,7 +189,6 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
     const origin = mapManager.getUserLocation() || APP_CONFIG.fallbackOrigin;
     const spots = getSpots().filter((s) => s.type === "friendly");
     if (!spots.length) return null;
-
     const priorityTypes = new Set(["convenience_24h", "police", "safe_hub"]);
     const prioritized = spots.filter((s) => priorityTypes.has(s.subType));
     const pool = prioritized.length ? prioritized : spots;
@@ -205,18 +208,18 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
   function openNearestSafeNavigation() {
     const result = findNearestSafeSpot();
     if (!result) {
-      showToast("目前找不到可用的友善據點");
+      showToast("找不到可用的友善據點");
       return;
     }
     const { spot, distanceMeters } = result;
     const url = getGoogleMapsNavUrl(spot.lat, spot.lng);
     openModal(
-      "🛡️ 最近安全庇護據點導航",
-      `<p>距離你最近的安全據點是：<strong>${escapeHtml(spot.name)}</strong>（約 <strong>${formatDistance(distanceMeters)}</strong>）</p>
+      "最近亮燈庇護點",
+      `<p><strong>${escapeHtml(spot.name)}</strong>（約 ${formatDistance(distanceMeters)}）</p>
        <p>${escapeHtml(spot.address || spot.zone)}</p>
-       <p style="font-size:13px;color:#544e70;">${escapeHtml(spot.desc)}</p>
-       <div class="sos-action-row" style="margin-top:14px;">
-         <a class="sos-tool-btn primary" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">🚶 開啟 Google Maps 步行導航</a>
+       <p>${escapeHtml(spot.desc)}</p>
+       <div style="margin-top:14px;">
+         <a class="sos-tool-btn primary" style="display:block;" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">開啟 Google Maps 步行導航</a>
        </div>`
     );
   }
@@ -252,7 +255,7 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
     }
 
     let remain = 5;
-    showToast(`📞 ${remain} 秒後將模擬「${callerName}」來電（再點一次可取消）`);
+    showToast(`${remain} 秒後模擬「${callerName}」來電`);
     fakeCallCountdownTimer = setInterval(() => {
       remain -= 1;
       if (remain <= 0) {
@@ -260,7 +263,7 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
         fakeCallCountdownTimer = null;
         openFakeCallScreen(callerName);
       } else {
-        showToast(`📞 ${remain} 秒後模擬來電…`);
+        showToast(`${remain} 秒後模擬來電`);
       }
     }, 1000);
   }
@@ -269,27 +272,27 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
     const contact = loadEmergencyContact();
     const nearest = findNearestSafeSpot();
     const nearestHtml = nearest
-      ? `<a class="sos-tool-btn primary" href="${escapeHtml(getGoogleMapsNavUrl(nearest.spot.lat, nearest.spot.lng))}" target="_blank" rel="noopener noreferrer">🏪 導航最近安全點：${escapeHtml(nearest.spot.name)} (${formatDistance(nearest.distanceMeters)})</a>`
+      ? `<a class="sos-tool-btn primary" href="${escapeHtml(getGoogleMapsNavUrl(nearest.spot.lat, nearest.spot.lng))}" target="_blank" rel="noopener noreferrer">導航最近亮燈點（${formatDistance(nearest.distanceMeters)}）</a>`
       : "";
 
     const customDial = contact.phone
-      ? `<a class="sos-dial-btn urgent" href="tel:${escapeHtml(contact.phone.replace(/[^\d+]/g, ""))}">📞 撥給 ${escapeHtml(contact.name || "緊急聯絡人")}</a>`
+      ? `<a class="sos-dial-btn urgent" href="tel:${escapeHtml(contact.phone.replace(/[^\d+]/g, ""))}">撥給 ${escapeHtml(contact.name || "緊急聯絡人")}</a>`
       : "";
 
     openModal(
-      "🚨 SafePride 緊急安全工具箱",
-      `<p>若當下正面臨跟蹤、騷擾或人身安全威脅，請先移動至有店員與監視器的明亮空間：</p>
+      "緊急安全工具",
+      `<p>若面臨跟蹤、騷擾或人身威脅，請優先進入有店員與監視器的明亮空間。</p>
        <div class="sos-modal-tools">
-         <button type="button" class="sos-tool-btn primary" id="modal-share-loc-btn">📍 一鍵分享即時位置</button>
-         <button type="button" class="sos-tool-btn" id="modal-fake-call-btn">📞 5 秒假來電脫身</button>
+         <button type="button" class="sos-tool-btn primary" id="modal-share-loc-btn">分享即時位置</button>
+         <button type="button" class="sos-tool-btn" id="modal-fake-call-btn">5 秒假來電</button>
          ${nearestHtml}
-         <button type="button" class="sos-tool-btn danger" id="modal-quick-exit-btn">👁️ 快速偽裝跳離</button>
+         <button type="button" class="sos-tool-btn danger" id="modal-quick-exit-btn">快速偽裝跳離</button>
        </div>
        <div class="sos-modal-hotlines">
-         <a class="sos-dial-btn urgent" href="tel:110">🚨 撥打 110</a>
-         <a class="sos-dial-btn urgent" href="tel:113">🛡️ 撥打 113</a>
-         <a class="sos-dial-btn" href="tel:1925">💚 1925 安心專線</a>
-         <a class="sos-dial-btn" href="tel:+886223921969">🌈 同志諮詢熱線</a>
+         <a class="sos-dial-btn urgent" href="tel:110">撥打 110</a>
+         <a class="sos-dial-btn urgent" href="tel:113">撥打 113</a>
+         <a class="sos-dial-btn" href="tel:1925">1925 安心專線</a>
+         <a class="sos-dial-btn" href="tel:+886223921969">同志諮詢熱線</a>
          ${customDial}
        </div>`
     );
@@ -330,17 +333,13 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
 
     document.getElementById("fc-hangup-btn")?.addEventListener("click", closeFakeCallScreen);
 
-    // 連按兩下 Escape 立即執行 Quick Exit
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       const now = Date.now();
-      if (now - lastEscTime <= 500) {
-        triggerQuickExit();
-      }
+      if (now - lastEscTime <= 500) triggerQuickExit();
       lastEscTime = now;
     });
 
-    // 本機緊急聯絡人儲存
     const contact = loadEmergencyContact();
     const nameInput = document.getElementById("ec-name-input");
     const phoneInput = document.getElementById("ec-phone-input");
@@ -356,7 +355,7 @@ export function initSosTools({ mapManager, getSpots, openModal, showToast }) {
       }
       saveEmergencyContact({ name, phone });
       renderHotlinesList("me-sos-cards-list");
-      showToast(phone ? "已將緊急聯絡人儲存於本機！" : "已清除緊急聯絡人設定");
+      showToast(phone ? "已儲存本機緊急聯絡人" : "已清除緊急聯絡人");
     });
 
     renderHotlinesList("me-sos-cards-list");

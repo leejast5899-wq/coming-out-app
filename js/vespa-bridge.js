@@ -1,10 +1,18 @@
 /**
- * SafePride × Vespa Pride 3D — Same-Origin Shared State Bridge
- * Reads live customizer build & garage directly from Vespa Pride 3D's localStorage.
+ * SafePride × Vespa Pride 3D — Same-Origin Shared State & Chameleon Theme Bridge
+ * Derives the entire SafePride interface palette from the user's chosen Vespa livery.
  */
 
 const KEY_CURRENT = "vespa_pride_current_v2";
 const KEY_GARAGE = "vespa_pride_garage_v2";
+
+const parseHex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mixHex = (a, b, t) => {
+  const x = parseHex(a);
+  const y = parseHex(b);
+  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
+};
+const rgbaHex = (c, a) => `rgba(${parseHex(c).join(", ")}, ${a})`;
 
 export const VESPA_MODELS = {
   sprint: { label: "Sprint 150 六角運動", short: "Sprint 150" },
@@ -18,44 +26,56 @@ export const VESPA_LIVERIES = {
   rainbow: {
     label: "經典六色彩虹",
     short: "經典彩虹",
+    stage: "#f5b8cf",
+    ink: "#3a1a5e",
     colors: ["#e5232b", "#ff8a1f", "#ffd91a", "#12964b", "#2050c8", "#7a2a94"],
-    css: "linear-gradient(135deg,#e5232b,#ff8a1f,#ffd91a,#12964b,#2050c8,#7a2a94)",
-    accent: "#ff6b9d"
+    css: "linear-gradient(90deg,#e5232b,#ff8a1f,#ffd91a,#12964b,#2050c8,#7a2a94)",
+    accent: "#3a1a5e"
   },
   lesbian: {
     label: "日落粉橘紫",
     short: "日落粉橘紫",
-    colors: ["#d52d00", "#f07a2c", "#ffa566", "#fff1e8", "#d968a8", "#a30262"],
-    css: "linear-gradient(135deg,#d52d00,#ff9a56,#fff,#d162a4,#a30262)",
-    accent: "#ff8c66"
+    stage: "#ffc99c",
+    ink: "#6e0c3f",
+    colors: ["#d52d00", "#f07a2c", "#ffa566", "#d968a8", "#a30262"],
+    css: "linear-gradient(90deg,#d52d00,#ff9a56,#fff,#d162a4,#a30262)",
+    accent: "#6e0c3f"
   },
   bi: {
     label: "粉紫藍霓虹",
     short: "粉紫藍",
+    stage: "#cfc0f4",
+    ink: "#24206e",
     colors: ["#e0107c", "#9b4f96", "#1c3fc0"],
-    css: "linear-gradient(135deg,#d60270,#9b4f96,#0038a8)",
-    accent: "#c06eff"
+    css: "linear-gradient(90deg,#d60270,#9b4f96,#0038a8)",
+    accent: "#24206e"
   },
   trans: {
     label: "糖果粉藍白",
     short: "糖果粉藍白",
+    stage: "#ffdce5",
+    ink: "#0f4f70",
     colors: ["#5bcefa", "#f5a9b8", "#ffffff", "#f5a9b8", "#5bcefa"],
-    css: "linear-gradient(135deg,#5bcefa,#f5a9b8,#ffffff)",
-    accent: "#72d8ff"
+    css: "linear-gradient(90deg,#5bcefa,#f5a9b8,#ffffff,#f5a9b8,#5bcefa)",
+    accent: "#0f4f70"
   },
   holo: {
     label: "極光變色龍",
     short: "極光變色龍",
+    stage: "#bfece6",
+    ink: "#3f1f86",
     colors: ["#22d3ee", "#a855f7", "#ec4899", "#fde047", "#34d399"],
-    css: "linear-gradient(135deg,#22d3ee,#c084fc,#f472b6,#fde047)",
-    accent: "#4ce6e0"
+    css: "linear-gradient(90deg,#22d3ee,#c084fc,#f472b6,#fde047)",
+    accent: "#3f1f86"
   },
   mint: {
     label: "義式薄荷綠",
     short: "薄荷綠",
+    stage: "#ffe09a",
+    ink: "#124c40",
     colors: ["#2f9e84", "#5cc9ae", "#bfeedd"],
-    css: "linear-gradient(135deg,#2f9e84,#5cc9ae,#bfeedd)",
-    accent: "#5cc9ae"
+    css: "linear-gradient(90deg,#2f9e84,#5cc9ae,#bfeedd)",
+    accent: "#124c40"
   }
 };
 
@@ -124,6 +144,7 @@ export function loadVespaBuild() {
 
   const modelId = VESPA_MODELS[raw.model] ? raw.model : "sprint";
   const liveryId = VESPA_LIVERIES[raw.livery] ? raw.livery : "rainbow";
+  const liv = VESPA_LIVERIES[liveryId];
   const plate = String(raw.plate || "PRIDE-946").toUpperCase().replace(/[^A-Z0-9\-\s]/g, "").slice(0, 10) || "PRIDE-946";
 
   return {
@@ -132,11 +153,13 @@ export function loadVespaBuild() {
     modelLabel: VESPA_MODELS[modelId].label,
     modelShort: VESPA_MODELS[modelId].short,
     livery: liveryId,
-    liveryLabel: VESPA_LIVERIES[liveryId].label,
-    liveryShort: VESPA_LIVERIES[liveryId].short,
-    liveryColors: VESPA_LIVERIES[liveryId].colors,
-    liveryCss: VESPA_LIVERIES[liveryId].css,
-    accent: VESPA_LIVERIES[liveryId].accent,
+    liveryLabel: liv.label,
+    liveryShort: liv.short,
+    liveryStage: liv.stage,
+    liveryInk: liv.ink,
+    liveryColors: liv.colors,
+    liveryCss: liv.css,
+    accent: liv.ink,
     plate,
     caliperLabel: PART_LABELS.caliper[raw.caliper] || "Brembo 紅對四",
     shockLabel: PART_LABELS.shock[raw.shock] || "Öhlins 金瓶",
@@ -144,6 +167,36 @@ export function loadVespaBuild() {
     total: calcVespaTotal(raw),
     totalFormatted: formatNTD(calcVespaTotal(raw))
   };
+}
+
+/**
+ * Repaints the entire SafePride interface to match the user's chosen Vespa Pride livery.
+ */
+export function applyChameleonTheme(build) {
+  if (typeof document === "undefined") return;
+  const liv = VESPA_LIVERIES[build?.livery] || VESPA_LIVERIES.rainbow;
+  const stage = liv.stage;
+  const ink = liv.ink;
+  const paper = mixHex(stage, "#ffffff", 0.84);
+  const paperDeep = mixHex(stage, "#ffffff", 0.68);
+  const root = document.documentElement.style;
+
+  root.setProperty("--stage", stage);
+  root.setProperty("--ink", ink);
+  root.setProperty("--paper", paper);
+  root.setProperty("--paper-deep", paperDeep);
+  root.setProperty("--card", "#ffffff");
+  root.setProperty("--cta", ink);
+  root.setProperty("--cta-ink", "#ffffff");
+  root.setProperty("--soft", rgbaHex(ink, 0.66));
+  root.setProperty("--muted", rgbaHex(ink, 0.56));
+  root.setProperty("--line", rgbaHex(ink, 0.14));
+  root.setProperty("--tint", rgbaHex(ink, 0.06));
+  root.setProperty("--tint-strong", rgbaHex(ink, 0.11));
+  root.setProperty("--livery-bar", liv.css);
+
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = paper;
 }
 
 export function loadVespaGarageCount() {
@@ -175,33 +228,33 @@ export function watchVespaBuild(onChange) {
   });
 
   emit(true);
-  return { refresh: () => emit(true) };
+  return { refresh: () => emit(false), forceRefresh: () => emit(true) };
 }
 
 /**
- * Crisp custom inline SVG mini Pride Vespa scooter tinted with the user's exact livery.
+ * Clean editorial inline SVG mini Vespa scooter tinted with the user's livery.
  */
-export function renderVespaAvatarSvg(colors = VESPA_LIVERIES.rainbow.colors, size = 30) {
+export function renderVespaAvatarSvg(colors = VESPA_LIVERIES.rainbow.colors, size = 32) {
   const c0 = colors[0] || "#e5232b";
   const c1 = colors[Math.floor(colors.length / 2)] || "#12964b";
   const c2 = colors[colors.length - 1] || "#7a2a94";
   const uid = `vg${c0.replace("#", "")}${c2.replace("#", "")}${size}`;
   return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
     <defs>
-      <linearGradient id="${uid}" x1="4" y1="8" x2="44" y2="38" gradientUnits="userSpaceOnUse">
+      <linearGradient id="${uid}" x1="6" y1="12" x2="42" y2="34" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stop-color="${c0}"/>
         <stop offset="50%" stop-color="${c1}"/>
         <stop offset="100%" stop-color="${c2}"/>
       </linearGradient>
     </defs>
-    <circle cx="13" cy="34" r="7" fill="#181d2c" stroke="#eef4ff" stroke-width="2.2"/>
-    <circle cx="13" cy="34" r="2.6" fill="#ffd966"/>
-    <circle cx="36" cy="34" r="7" fill="#181d2c" stroke="#eef4ff" stroke-width="2.2"/>
-    <circle cx="36" cy="34" r="2.6" fill="#ffd966"/>
-    <path d="M8 29 C9 21 17 19 23 21 L29 14 L34 14 L32 23 C37 24 41 27 42 32 L11 32 Z" fill="url(#${uid})" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M12 20 L23 20 L21 16 L13 16 Z" fill="#6b3e26" stroke="#fff3e0" stroke-width="1.2"/>
-    <circle cx="34.5" cy="14" r="3" fill="#fff7d6"/>
-    <rect x="3" y="10" width="2.4" height="14" rx="1.2" fill="#e2e8f0"/>
-    <rect x="5" y="10" width="8" height="5.5" rx="1" fill="url(#${uid})"/>
+    <circle cx="13" cy="34" r="6.5" fill="#1e1b26" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="13" cy="34" r="2.2" fill="#e5e7eb"/>
+    <circle cx="36" cy="34" r="6.5" fill="#1e1b26" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="36" cy="34" r="2.2" fill="#e5e7eb"/>
+    <path d="M8 29 C9 21.5 17 19.5 23 21.5 L29 14.5 L34 14.5 L32 23.5 C37 24.5 41 27.5 42 32 L11 32 Z" fill="url(#${uid})" stroke="#1e1b26" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M12 20.5 L23 20.5 L21 16.5 L13 16.5 Z" fill="#6b3e26"/>
+    <circle cx="34.5" cy="14.5" r="2.6" fill="#fef3c7" stroke="#1e1b26" stroke-width="1.2"/>
+    <rect x="4" y="10" width="2" height="14" rx="1" fill="#1e1b26"/>
+    <rect x="6" y="10.5" width="7" height="5" rx="0.8" fill="url(#${uid})"/>
   </svg>`;
 }

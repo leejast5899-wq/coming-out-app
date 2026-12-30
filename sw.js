@@ -1,4 +1,4 @@
-const CACHE_NAME = "safepride-vespa-v3";
+const CACHE_NAME = "safepride-vespa-v4";
 
 const APP_SHELL_ASSETS = [
   "./",
