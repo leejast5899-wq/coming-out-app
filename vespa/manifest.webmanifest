@@ -1,0 +1,89 @@
+{
+  "name": "Vespa Pride 3D 酷兒改裝工坊",
+  "short_name": "Vespa Pride",
+  "description": "在瀏覽器裡改一台彩虹偉士牌：五款車、四個展間，改完直接騎上街。離線也能玩。",
+  "lang": "zh-Hant",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f5b8cf",
+  "theme_color": "#f5b8cf",
+  "categories": [
+    "entertainment",
+    "lifestyle",
+    "design"
+  ],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "試騎",
+      "short_name": "試騎",
+      "description": "騎著上次改的車上街",
+      "url": "./?action=ride",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "隨機改一台",
+      "short_name": "隨機",
+      "description": "隨機配出一台新車",
+      "url": "./?action=random",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "我的車庫",
+      "short_name": "車庫",
+      "description": "打開存起來的車",
+      "url": "./?action=garage",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

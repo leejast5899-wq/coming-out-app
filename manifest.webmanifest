@@ -1,14 +1,14 @@
 {
-  "name": "SafePride 驕傲同行 — 擁抱多元 × 共同守護",
-  "short_name": "SafePride",
-  "description": "在地 LGBTQ+ 友善空間探索、匿名安全回報、情境應變練習與緊急求助 PWA 工具。",
+  "name": "SafePride × Vespa 3D — 驕傲上路",
+  "short_name": "SafePride×Vespa",
+  "description": "結合 Vespa Pride 3D 酷兒改裝工坊與文化大學同志友善安全地圖：改好專屬彩虹偉士牌，直接騎上安全路線。",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#1d1936",
-  "theme_color": "#1d1936",
+  "orientation": "any",
+  "background_color": "#080b14",
+  "theme_color": "#080b14",
   "icons": [
     {
       "src": "./icons/icon-192.png",

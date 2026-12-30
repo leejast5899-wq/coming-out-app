@@ -2,553 +2,460 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1d1936" />
-  <title>SafePride 驕傲同行 — 擁抱多元 × 共同守護</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080b14" />
+  <title>SafePride × Vespa 3D — 驕傲上路・文化大學同志友善安全地圖</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- 離線狀態提示列 -->
+  <!-- Top 3px animated Pride ribbon -->
+  <div class="pride-ribbon" aria-hidden="true"></div>
+
+  <!-- Offline status banner -->
   <div id="offline-banner" class="offline-banner hidden" role="status">
-    📡 目前為離線狀態：緊急撥號、5D 旁觀者指南、假來電與上次載入之安全地圖仍可正常使用。
+    離線模式：3D 偉士牌改裝、5D 旁觀者指南、假來電與緊急專線仍可正常使用。
   </div>
 
-  <!-- 背景裝飾層：積木彩虹與城市剪影 -->
-  <div class="city-sky-backdrop" aria-hidden="true">
-    <svg class="voxel-rainbow-arch" viewBox="0 0 420 260" fill="none">
-      <path d="M40 260 A170 170 0 0 1 380 260" stroke="#ff4e6a" stroke-width="22" stroke-linecap="butt" />
-      <path d="M62 260 A148 148 0 0 1 358 260" stroke="#ff9a3c" stroke-width="22" />
-      <path d="M84 260 A126 126 0 0 1 336 260" stroke="#ffe14d" stroke-width="22" />
-      <path d="M106 260 A104 104 0 0 1 314 260" stroke="#45d37b" stroke-width="22" />
-      <path d="M128 260 A82 82 0 0 1 292 260" stroke="#3aa8ff" stroke-width="22" />
-      <path d="M150 260 A60 60 0 0 1 270 260" stroke="#9d6bff" stroke-width="22" />
-    </svg>
-    <div class="voxel-buildings-left"></div>
-    <div class="voxel-buildings-right"></div>
-  </div>
-
-  <!-- 頂部遊戲化 HUD -->
-  <header class="hud-header">
-    <div class="hud-inner">
-      <!-- 左側：3D積木頭像與貨幣資源 -->
-      <div class="hud-left">
-        <div class="avatar-stack" title="點擊切換我的守護者角色" id="hud-avatar-switcher">
-          <div class="voxel-avatar av-1 active" data-av="0" aria-label="皇冠積木守護者">
-            <svg viewBox="0 0 44 44">
-              <rect width="44" height="44" rx="22" fill="#8d72e1" />
-              <rect x="12" y="13" width="20" height="20" rx="5" fill="#ffd4a3" />
-              <path d="M12 13 L16 6 L22 11 L28 6 L32 13 Z" fill="#ffd23f" stroke="#7c4d00" stroke-width="1.5" />
-              <circle cx="18" cy="22" r="1.8" fill="#2b213a" />
-              <circle cx="26" cy="22" r="1.8" fill="#2b213a" />
-              <path d="M18 27 Q22 30 26 27" stroke="#2b213a" stroke-width="1.8" fill="none" stroke-linecap="round" />
-            </svg>
-          </div>
-          <div class="voxel-avatar av-2" data-av="1" aria-label="暖心積木守護者">
-            <svg viewBox="0 0 44 44">
-              <rect width="44" height="44" rx="22" fill="#4f98ca" />
-              <rect x="12" y="14" width="20" height="20" rx="5" fill="#c98b5b" />
-              <rect x="11" y="10" width="22" height="8" rx="4" fill="#3b261d" />
-              <circle cx="18" cy="23" r="1.8" fill="#1e1512" />
-              <circle cx="26" cy="23" r="1.8" fill="#1e1512" />
-              <path d="M18 28 Q22 31 26 28" stroke="#1e1512" stroke-width="1.8" fill="none" stroke-linecap="round" />
-            </svg>
-          </div>
-          <div class="voxel-avatar av-3" data-av="2" aria-label="彩虹帽積木守護者">
-            <svg viewBox="0 0 44 44">
-              <rect width="44" height="44" rx="22" fill="#ff7b9c" />
-              <rect x="12" y="15" width="20" height="19" rx="5" fill="#ffe0bd" />
-              <path d="M11 16 Q22 6 33 16 Z" fill="#ff5e7e" />
-              <rect x="11" y="14" width="22" height="4" rx="2" fill="#4ce0b3" />
-              <circle cx="18" cy="24" r="1.8" fill="#2b213a" />
-              <circle cx="26" cy="24" r="1.8" fill="#2b213a" />
-              <path d="M18 28.5 Q22 31 26 28.5" stroke="#2b213a" stroke-width="1.8" fill="none" stroke-linecap="round" />
-            </svg>
-          </div>
-        </div>
-
-        <div class="currency-pills">
-          <button type="button" class="hud-pill coin-pill" id="coin-pill-btn" title="驕傲守護幣：透過匿名回報與環境驗證獲得">
-            <span class="pill-ico">⭐</span>
-            <strong id="hud-coins">200</strong>
-            <span class="pill-plus">+</span>
-          </button>
-          <button type="button" class="hud-pill gem-pill" id="gem-pill-btn" title="勇氣寶石：透過情境應變與旁觀者練習獲得">
-            <span class="pill-ico">💎</span>
-            <strong id="hud-gems">40</strong>
-            <span class="pill-plus">+</span>
-          </button>
+  <!-- Top Persistent Glass Header -->
+  <header class="app-topbar">
+    <div class="topbar-left">
+      <div class="brand-lockup" id="brand-home-btn" role="button" tabindex="0" title="回到安全地圖">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 36" width="24" height="27">
+            <defs>
+              <linearGradient id="spShieldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff4e6a" />
+                <stop offset="25%" stop-color="#ff9f2e" />
+                <stop offset="50%" stop-color="#3df28e" />
+                <stop offset="75%" stop-color="#38a6ff" />
+                <stop offset="100%" stop-color="#9e5cff" />
+              </linearGradient>
+            </defs>
+            <path d="M16 2 L30 7 V17.5 C30 26 23.5 32 16 34.5 C8.5 32 2 26 2 17.5 V7 Z" fill="url(#spShieldGrad)" stroke="rgba(255,255,255,0.65)" stroke-width="1.8" />
+            <path d="M11 18.5 L14.5 22 L21.5 14" fill="none" stroke="#08101c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <strong>SafePride × Vespa</strong>
+          <span>驕傲上路 · 華岡守護網</span>
         </div>
       </div>
 
-      <!-- 中央：SafePride 驕傲同行 立體雙層徽標 -->
-      <div class="hud-brand">
-        <div class="safepride-logo" aria-label="SafePride">SafePride</div>
-        <div class="sub-plaque-row">
-          <div class="plaque-stars">★★★</div>
-          <div class="plaque-title">驕傲同行</div>
-          <div class="pride-shield-badge" aria-hidden="true">
-            <svg viewBox="0 0 36 40" width="32" height="36">
-              <defs>
-                <linearGradient id="shieldRainbow" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#ff4e6a" />
-                  <stop offset="25%" stop-color="#ffb830" />
-                  <stop offset="50%" stop-color="#3cd070" />
-                  <stop offset="75%" stop-color="#38a6ff" />
-                  <stop offset="100%" stop-color="#9e5cff" />
-                </linearGradient>
-              </defs>
-              <path d="M18 2 L33 7 V19 C33 28.5 26 35 18 38 C10 35 3 28.5 3 19 V7 Z" fill="url(#shieldRainbow)" stroke="#231c3d" stroke-width="2.5" />
-              <circle cx="12" cy="17" r="2" fill="#1e1736" />
-              <circle cx="18" cy="15.5" r="2.2" fill="#1e1736" />
-              <circle cx="24" cy="17" r="2" fill="#1e1736" />
-              <path d="M9 28 V21 H15 V28 M15 28 V19.5 H21 V28 M21 28 V21 H27 V28" fill="#1e1736" />
-            </svg>
-          </div>
-        </div>
-        <div id="sync-mode-badge" class="sync-mode-badge">💾 本地運作模式</div>
-      </div>
+      <button type="button" id="topbar-vespa-pill" class="vespa-pill" title="前往 3D 改裝車庫調整愛車">
+        <span id="topbar-vespa-swatch" class="vp-swatch"></span>
+        <span id="topbar-vespa-label" class="vp-txt">Sprint 150 · PRIDE-946</span>
+      </button>
+    </div>
 
-      <!-- 右側：標語橫幅與 首頁 / 地圖 / 我的 遊戲頁籤 -->
-      <div class="hud-right">
-        <div class="slogan-banner">
-          <strong>擁抱多元 × 共同守護</strong>
-          <span>文化大學周邊 × 真實安全地圖</span>
-        </div>
-        <div class="hud-nav-row">
-          <nav class="game-tabs" role="tablist" aria-label="主功能分頁">
-            <button type="button" class="game-tab active" data-view="home" role="tab" aria-selected="true">首頁</button>
-            <button type="button" class="game-tab" data-view="map" role="tab" aria-selected="false">地圖</button>
-            <button type="button" class="game-tab" data-view="me" role="tab" aria-selected="false">我的</button>
-          </nav>
-          <button type="button" id="quick-sos-btn" class="hud-alert-card" title="緊急求助工具箱（直撥／分享位置／假來電）">
-            <span class="alert-tri">▲</span>
-          </button>
-          <button type="button" id="quick-exit-btn" class="quick-exit-btn" title="快速偽裝跳離（或連按兩下 Esc）">
-            👁️ 偽裝
-          </button>
-        </div>
+    <nav class="seg-nav" role="tablist" aria-label="主功能分頁">
+      <button type="button" class="seg-tab active" data-view="map" role="tab" aria-selected="true">
+        <span class="tab-ico">🗺️</span><span>安全地圖</span>
+      </button>
+      <button type="button" class="seg-tab" data-view="vespa" role="tab" aria-selected="false">
+        <span class="tab-ico">🛵</span><span>3D 改裝車庫</span>
+      </button>
+      <button type="button" class="seg-tab" data-view="shield" role="tab" aria-selected="false">
+        <span class="tab-ico">🛡️</span><span>5D 守護應變</span>
+      </button>
+      <button type="button" class="seg-tab" data-view="passport" role="tab" aria-selected="false">
+        <span class="tab-ico">🏆</span><span>騎行護照</span>
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="hud-chips">
+        <span class="stat-chip coin" title="驕傲守護幣">⭐ <strong id="hud-coins">200</strong></span>
+        <span class="stat-chip gem" title="勇氣寶石">💎 <strong id="hud-gems">40</strong></span>
       </div>
+      <button type="button" id="quick-sos-btn" class="top-btn sos" title="緊急求助工具箱">🚨 <span>SOS</span></button>
+      <button type="button" id="quick-exit-btn" class="top-btn ghost" title="連按兩下 Esc 快速偽裝成中央氣象署">👁️ <span>偽裝</span></button>
     </div>
   </header>
 
-  <!-- 主內容舞台 -->
-  <main class="stage-container">
-    <!-- ==================== 視圖 1：首頁（海報五大模組 Bento 互動版） ==================== -->
-    <section id="view-home" class="view-section active">
-      <div class="bento-grid">
-        <!-- 區塊 ①：友善地圖，掌握環境（含真實 Leaflet 地圖） -->
-        <article class="poster-card card-map-main">
-          <div class="card-title-row">
-            <span class="num-badge c1">1</span>
-            <div>
-              <h2>友善地圖，掌握環境</h2>
-              <p class="subtitle">文化大學・光華路 26 巷・山仔后真實地理安全雷達</p>
-            </div>
-            <div class="map-toolbar-actions">
-              <button type="button" id="locate-me-btn" class="neon-action-btn secondary">
-                📍 定位
-              </button>
-              <button type="button" id="toggle-safe-route-btn" class="neon-action-btn">
-                🛡️ 規劃安全路線
-              </button>
-              <button type="button" id="pick-on-map-btn" class="neon-action-btn secondary">
-                📌 地圖選點
-              </button>
-            </div>
-          </div>
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- ==================== VIEW 1: Full-Bleed Tactical Map ==================== -->
+    <section id="view-map" class="view-panel active">
+      <div id="main-leaflet-map" class="map-canvas" role="region" aria-label="文化大學同志友善安全地圖"></div>
 
-          <!-- 青色霓虹框平板雷達螢幕 -->
-          <div class="tactical-tablet">
-            <!-- 左側雷達與篩選面板 -->
-            <div class="tablet-sidebar">
-              <div class="radar-screen" aria-label="周邊安全雷達掃描">
-                <div class="radar-grid"></div>
-                <div class="radar-sweep"></div>
-                <div class="radar-blip b1"></div>
-                <div class="radar-blip b2"></div>
-                <div class="radar-blip b3"></div>
-                <span class="radar-tag">LIVE MAP</span>
-              </div>
+      <!-- Floating Top-Center Filter & Zone Teleport Bar -->
+      <div class="map-float-top">
+        <div class="glass-pill-bar" id="map-filter-bar">
+          <button type="button" class="f-pill active" data-filter="all">全部 <em id="cnt-all">10</em></button>
+          <button type="button" class="f-pill friendly" data-filter="friendly">友善 <em id="cnt-friendly">7</em></button>
+          <button type="button" class="f-pill warning" data-filter="warning">提醒 <em id="cnt-warning">3</em></button>
+        </div>
 
-              <div class="map-filter-group" id="home-map-filters">
-                <button type="button" class="map-filter-btn active" data-filter="all">全部熱點</button>
-                <button type="button" class="map-filter-btn" data-filter="friendly">❤️ 友善空間</button>
-                <button type="button" class="map-filter-btn" data-filter="warning">⚠️ 安全提醒</button>
-              </div>
+        <div class="glass-pill-bar zones" id="zone-jump-bar">
+          <button type="button" class="z-pill" data-lat="25.1372" data-lng="121.5428" data-zoom="16">文大校內</button>
+          <button type="button" class="z-pill" data-lat="25.1373" data-lng="121.5413" data-zoom="17">光華路 26 巷</button>
+          <button type="button" class="z-pill" data-lat="25.1391" data-lng="121.5456" data-zoom="17">山仔后 24H</button>
+          <button type="button" class="z-pill" data-lat="25.0273" data-lng="121.5220" data-zoom="16">古亭總會</button>
+        </div>
 
-              <div class="pin-inspector" id="pin-inspector">
-                <div class="pi-top-row">
-                  <span class="pi-kicker" id="pi-distance">距離計算中…</span>
-                  <span id="pi-badge" class="pi-badge friendly">❤️ 友善認證</span>
-                </div>
-                <strong id="pi-title">文化大學學生諮商中心</strong>
-                <p id="pi-desc">載入中…</p>
-                <div class="pi-actions">
-                  <a id="pi-nav-link" class="pi-nav-btn" href="#" target="_blank" rel="noopener noreferrer">🚶 導航</a>
-                  <button type="button" id="verify-pin-btn" class="pi-verify-btn">👍 確認 (+10⭐)</button>
-                  <button type="button" id="flag-pin-btn" class="pi-flag-btn" title="檢舉不實或惡意資訊">🚩</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 右側真實 Leaflet 互動地圖 -->
-            <div class="tablet-map-canvas">
-              <div id="home-leaflet-map" class="leaflet-map-box" role="region" aria-label="互動式街區友善安全地圖"></div>
-              <div class="map-legend-bar">
-                <span>❤️ 友善安全點</span>
-                <span>⚠️ 已確認警示</span>
-                <span>❔ 待社群確認 (&lt;3)</span>
-                <span id="route-status-pill" class="route-pill hidden">🟢 安全路線規劃中</span>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- 區塊 ②：匿名回報，共享資訊（含真實座標選點＋傾斜手機「提交」畫面） -->
-        <article class="poster-card card-report">
-          <div class="card-title-row">
-            <span class="num-badge c2">2</span>
-            <div>
-              <h2>匿名回報，共享資訊</h2>
-              <p class="subtitle">不蒐集姓名電話，警示點自動模糊 30–50m</p>
-            </div>
-          </div>
-
-          <!-- < 💬 > 類別切換器 -->
-          <div class="report-type-switcher">
-            <button type="button" id="rep-prev-btn" class="arrow-sq-btn green" aria-label="上一類回報">‹</button>
-            <div class="chat-pill-box">
-              <span class="chat-dots">💬</span>
-              <strong id="rep-type-label">言語騷擾或跟蹤疑慮</strong>
-            </div>
-            <button type="button" id="rep-next-btn" class="arrow-sq-btn coral" aria-label="下一類回報">›</button>
-          </div>
-
-          <div class="report-input-mini">
-            <select id="rep-zone-select" aria-label="選擇回報區域"></select>
-
-            <div class="coord-picker-bar">
-              <span id="rep-coord-status" class="coord-status-text">📍 使用所選區域預設座標</span>
-              <div class="coord-mini-btns">
-                <button type="button" id="rep-use-gps-btn" class="mini-pill-btn">📡 用目前位置</button>
-                <button type="button" id="rep-pick-map-btn" class="mini-pill-btn">🗺️ 點地圖選點</button>
-              </div>
-            </div>
-
-            <input type="text" id="rep-note-input" maxlength="160" placeholder="簡述狀況（勿填電話／車牌，例：路燈未亮）" />
-          </div>
-
-          <!-- 海報同款彩虹背景傾斜手機框 -->
-          <div class="rainbow-phone-stage">
-            <div class="tilted-phone">
-              <div class="phone-screen-alert" id="phone-alert-visual">
-                <div class="alert-triangle-box" id="phone-icon-box">!</div>
-                <span id="phone-mode-hint">自動模糊 30–50m・保護通報者位置</span>
-              </div>
-              <button type="button" id="submit-report-btn" class="phone-submit-btn">
-                提交
-              </button>
-            </div>
-          </div>
-        </article>
-
-        <!-- 區塊 ③：情境模擬，提升應變 -->
-        <article class="poster-card card-sim">
-          <div class="sim-top-flex">
-            <div class="sim-header-left">
-              <div class="card-title-row">
-                <span class="num-badge c3">3</span>
-                <div>
-                  <h2>情境模擬，提升應變</h2>
-                  <p class="subtitle">結合文大公車、夜歸街頭與職場情境（每題首練 +10💎）</p>
-                </div>
-              </div>
-              <ul class="green-check-list compact">
-                <li>✓ 遇言語騷擾、跟蹤或不友善對待⋯⋯</li>
-                <li>✓ 互動選擇 ＋ 在地安全指引</li>
-              </ul>
-            </div>
-
-            <div class="sim-scenario-pills" id="sim-scenario-pills"></div>
-          </div>
-
-          <div class="sim-interactive-body">
-            <div class="sim-dialogue-box">
-              <div class="sim-prompt-tag">模擬現場狀況</div>
-              <p id="sim-situation-text" class="sim-situation-text"></p>
-              <div id="sim-options-wrap" class="sim-options-wrap"></div>
-            </div>
-
-            <!-- 海報右側插畫＋雙膠囊引導 -->
-            <div class="sim-visual-guide">
-              <div class="sim-char-card">
-                <div class="heart-speech">💜</div>
-                <div class="char-svg-wrap" aria-hidden="true">
-                  <svg viewBox="0 0 120 82" width="120" height="82">
-                    <rect width="120" height="82" rx="12" fill="#f3ebff" />
-                    <circle cx="36" cy="34" r="14" fill="#ffe0bd" />
-                    <path d="M22 33 Q36 14 50 33" fill="#4f3b6b" />
-                    <rect x="24" y="48" width="24" height="30" rx="8" fill="#ff7aa2" />
-                    <circle cx="72" cy="30" r="15" fill="#9c6644" />
-                    <path d="M57 25 Q72 10 87 25" fill="#23192d" />
-                    <rect x="56" y="45" width="32" height="33" rx="8" fill="#52b788" />
-                    <rect x="64" y="54" width="16" height="10" rx="2" fill="#ffd166" />
-                  </svg>
-                </div>
-                <div class="sim-quick-pills">
-                  <button type="button" class="quick-pill-tag" data-quick="deescalate">應對言語騷擾</button>
-                  <button type="button" class="quick-pill-tag" data-quick="help">尋求協助⋯</button>
-                </div>
-              </div>
-              <div id="sim-guidance-box" class="sim-guidance-box">
-                <strong>🛡️ 專業安全指引</strong>
-                <p>點選左側任一應對選項，即時檢視專家安全建議並獲得勇氣寶石！</p>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- 區塊 ④：旁觀者指南，共同守護（升級完整 5D 介入法） -->
-        <article class="poster-card card-bystander">
-          <div class="card-title-row">
-            <span class="num-badge c4">4</span>
-            <div>
-              <h2>旁觀者 5D 指南，共同守護</h2>
-              <p class="subtitle">離線亦可使用，安全介入不硬碰硬</p>
-            </div>
-          </div>
-
-          <div class="bystander-stage">
-            <div class="bystander-buttons" id="bystander-tabs"></div>
-
-            <div class="bystander-dialogue-card">
-              <div class="bubble-row">
-                <span class="speech-bubble-tag" id="bystander-bubble">「你還好嗎？」</span>
-                <button type="button" id="copy-bystander-btn" class="copy-mini-btn">📋 練習金句 (+5💎)</button>
-              </div>
-              <p id="bystander-script" class="bystander-script"></p>
-            </div>
-          </div>
-        </article>
-
-        <!-- 區塊 ⑤：數據分析，推動改變 -->
-        <article class="poster-card card-analytics">
-          <div class="card-title-row">
-            <span class="num-badge c5">5</span>
-            <div>
-              <h2>數據分析，推動改變</h2>
-              <p class="subtitle">依目前真實標記統計，支援 1999 市政報修</p>
-            </div>
-          </div>
-
-          <div class="analytics-widget">
-            <div class="analytics-kpis">
-              <div class="kpi-chip">
-                <span>友善空間</span>
-                <strong id="kpi-friendly-count">0</strong>
-              </div>
-              <div class="kpi-chip warn">
-                <span>警示＋待確認</span>
-                <strong id="kpi-warning-count">0</strong>
-              </div>
-              <div class="kpi-chip boost">
-                <span>改善連署</span>
-                <strong id="kpi-petition-count">128</strong>
-              </div>
-            </div>
-
-            <div class="rainbow-chart-box">
-              <svg id="analytics-chart-svg" viewBox="0 0 280 96" width="100%" height="96" role="img" aria-label="各分類安全標記即時統計長條圖"></svg>
-            </div>
-
-            <div class="analytics-cta-stack">
-              <button type="button" id="petition-btn" class="petition-cta-btn">
-                🔥 支持連署：增設文大周邊暗巷照明 (+15⭐)
-              </button>
-              <button type="button" id="copy-1999-btn" class="secondary-cta-btn">
-                📋 複製 1999 市政照明／安全報修範本
-              </button>
-            </div>
-          </div>
-        </article>
+        <button type="button" id="map-theme-btn" class="glass-icon-pill" title="切換暗夜／日間圖磚">🌙 <span>暗夜</span></button>
       </div>
-    </section>
 
-    <!-- ==================== 視圖 2：地圖（完整街區安全探索模式） ==================== -->
-    <section id="view-map" class="view-section">
-      <div class="full-panel-card">
-        <div class="full-panel-head">
+      <!-- Floating Left Command Drawer -->
+      <aside id="map-drawer" class="map-drawer">
+        <div class="drawer-header">
+          <div class="drawer-title">
+            <span class="live-dot"></span>
+            <strong>華岡安全雷達</strong>
+            <span id="sync-mode-badge" class="mode-tag">本地模式</span>
+          </div>
+          <button type="button" id="drawer-collapse-btn" class="icon-sq" title="收合側邊欄">◀</button>
+        </div>
+
+        <div class="drawer-scroll">
+          <!-- Active Vespa × Safe Route Hero Card -->
+          <div class="vespa-hero-card">
+            <div id="hero-livery-bar" class="vh-livery-bar"></div>
+            <div class="vh-row">
+              <div id="hero-vespa-svg" class="vh-avatar"></div>
+              <div class="vh-meta">
+                <span class="vh-kicker">目前出勤愛車</span>
+                <strong id="hero-vespa-model">Sprint 150 六角運動</strong>
+                <div class="vh-sub">
+                  <span id="hero-vespa-plate" class="plate-chip">PRIDE-946</span>
+                  <span id="hero-vespa-price" class="price-chip">示意 NT$ 56,200</span>
+                </div>
+              </div>
+              <button type="button" id="hero-edit-vespa-btn" class="vh-edit-btn" title="進入 3D 改裝車庫">✏️ 改車</button>
+            </div>
+            <div class="vh-actions">
+              <button type="button" id="toggle-safe-route-btn" class="cta-emerald">🛡️ 規劃安全路線</button>
+              <button type="button" id="start-vespa-ride-btn" class="cta-pride">🛵 騎乘預演</button>
+            </div>
+            <div id="route-summary-banner" class="route-summary hidden"></div>
+          </div>
+
+          <!-- Nearest 24H Shelter Radar Strip -->
+          <div class="shelter-strip" id="nearest-shelter-strip">
+            <div class="ss-info">
+              <span class="ss-kicker">最近 24H 亮燈守護點</span>
+              <strong id="nearest-shelter-name">計算中…</strong>
+              <small id="nearest-shelter-dist">—</small>
+            </div>
+            <a id="nearest-shelter-nav" class="ss-nav" href="#" target="_blank" rel="noopener noreferrer">🚶 導航</a>
+          </div>
+
+          <!-- Selected Spot Inspector -->
+          <div class="spot-inspector" id="pin-inspector">
+            <div class="pi-top">
+              <span id="pi-badge" class="pi-badge friendly">友善亮燈</span>
+              <span id="pi-distance" class="pi-dist">—</span>
+            </div>
+            <h3 id="pi-title">文化大學學生諮商中心（大孝館 205）</h3>
+            <p id="pi-address" class="pi-addr">臺北市士林區華岡路 55 號大孝館 2 樓 205 室</p>
+            <p id="pi-desc" class="pi-desc">載入中…</p>
+            <div class="pi-actions">
+              <a id="pi-nav-link" class="pi-btn nav" href="#" target="_blank" rel="noopener noreferrer">🚶 導航</a>
+              <button type="button" id="verify-pin-btn" class="pi-btn verify">👍 確認 (+10⭐)</button>
+              <button type="button" id="flag-pin-btn" class="pi-btn flag" title="回報不實資訊">🚩</button>
+            </div>
+          </div>
+
+          <!-- Search + Spot List -->
+          <div class="list-block">
+            <div class="list-head">
+              <strong>據點與提醒 (<span id="map-list-count">10</span>)</strong>
+              <input type="search" id="map-search-input" placeholder="搜尋 7-11、光華路…" />
+            </div>
+            <div id="map-spots-list" class="spots-list"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Mobile / Collapsed Drawer Reopen Button -->
+      <button type="button" id="drawer-open-btn" class="drawer-reopen hidden">▶ 展開雷達與愛車</button>
+
+      <!-- Floating Bottom-Center Live Vespa Ride Telemetry HUD -->
+      <div id="ride-telemetry-hud" class="ride-telemetry hidden" role="status">
+        <div class="rt-left">
+          <span id="rt-livery-dot" class="vp-swatch"></span>
           <div>
-            <span class="section-badge-dark">SafePride Tactical Map</span>
-            <h2>文化大學周邊與台北友善空間探索</h2>
+            <strong id="rt-plate">PRIDE-946</strong>
+            <small id="rt-dest">前往亮燈守護點</small>
           </div>
-          <div class="map-search-controls">
-            <div class="full-filter-pills" id="full-map-filters">
-              <button type="button" class="mini-filter-btn active" data-filter="all">全部</button>
-              <button type="button" class="mini-filter-btn" data-filter="friendly">❤️ 友善</button>
-              <button type="button" class="mini-filter-btn" data-filter="warning">⚠️ 提醒</button>
+        </div>
+        <div class="rt-mid">
+          <div class="rt-bar"><i id="rt-progress-fill" style="width:0%"></i></div>
+          <div class="rt-stats">
+            <span>剩餘 <strong id="rt-remain">—</strong></span>
+            <span>避開 <strong id="rt-avoid">0</strong> 處暗巷</span>
+          </div>
+        </div>
+        <button type="button" id="rt-stop-btn" class="rt-stop">⏹ 結束</button>
+      </div>
+
+      <!-- Floating Map Pick Hint -->
+      <div id="pick-mode-banner" class="pick-mode-banner hidden">
+        📍 請在地圖上點擊要回報的位置（警示點送出時自動模糊 30–50m）
+        <button type="button" id="pick-cancel-btn">取消</button>
+      </div>
+
+      <!-- Floating Bottom-Right Action FABs -->
+      <div class="map-fab-stack">
+        <button type="button" id="locate-me-btn" class="fab-btn secondary" title="定位我目前位置">📍 <span>定位</span></button>
+        <button type="button" id="open-report-btn" class="fab-btn primary" title="匿名回報安全或友善資訊">➕ <span>匿名回報</span></button>
+      </div>
+
+      <!-- Slide-Over Anonymous Report Drawer -->
+      <aside id="report-drawer" class="report-drawer hidden" aria-label="匿名回報抽屜">
+        <div class="rd-head">
+          <div>
+            <span class="rd-kicker">隱私優先 · 不蒐集個資</span>
+            <h3>匿名回報・共享資訊</h3>
+          </div>
+          <button type="button" id="close-report-btn" class="icon-sq" aria-label="關閉回報抽屜">✕</button>
+        </div>
+
+        <div class="rd-body">
+          <div class="report-type-grid" id="report-type-grid"></div>
+
+          <label class="field-lbl" for="rep-zone-select">所在區域</label>
+          <select id="rep-zone-select" class="glass-input"></select>
+
+          <div class="coord-box">
+            <span id="rep-coord-status">📍 使用所選區域預設座標</span>
+            <div class="coord-btns">
+              <button type="button" id="rep-use-gps-btn" class="mini-btn">📡 用 GPS</button>
+              <button type="button" id="rep-pick-map-btn" class="mini-btn">🗺️ 點地圖選點</button>
             </div>
-            <input type="text" id="map-search-input" placeholder="搜尋地點名稱、格致路、24H⋯" />
-            <button type="button" id="full-locate-btn" class="neon-action-btn secondary">📍 定位</button>
-            <button type="button" id="map-view-route-btn" class="neon-action-btn">🛡️ 切換安全路線</button>
+          </div>
+
+          <label class="field-lbl" for="rep-note-input">簡述狀況（勿填電話／車牌）</label>
+          <textarea id="rep-note-input" class="glass-input" rows="3" maxlength="160" placeholder="例：夜間起霧路燈未亮，建議結伴改走光華路主幹道。"></textarea>
+
+          <div id="rep-privacy-pill" class="privacy-note-box">
+            🛡️ 送出時自動隨機偏移 <strong>30–50 公尺</strong>；滿 3 人確認才轉正式提醒、30 天自動到期。
+          </div>
+
+          <button type="button" id="submit-report-btn" class="cta-pride full">送出匿名回報 (+20⭐)</button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ==================== VIEW 2: Embedded Live Vespa Pride 3D Studio ==================== -->
+    <section id="view-vespa" class="view-panel">
+      <div class="vespa-studio-shell">
+        <div class="vespa-bridge-bar">
+          <div class="vb-status">
+            <span id="vb-swatch" class="vp-swatch"></span>
+            <strong id="vb-label">Sprint 150 · PRIDE-946</strong>
+            <span id="vb-price" class="price-chip">示意 NT$ 56,200</span>
+          </div>
+          <div class="vb-btns">
+            <span class="vb-sync-hint">● 同源即時同步至安全地圖</span>
+            <button type="button" id="ride-to-map-btn" class="cta-pride">🗺️ 騎這台車上安全地圖</button>
+          </div>
+        </div>
+        <iframe id="vespa-studio-frame" class="vespa-iframe" title="Vespa Pride 3D 酷兒改裝工坊" allow="fullscreen"></iframe>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: 5D Bystander, Scenarios & Emergency Hotlines ==================== -->
+    <section id="view-shield" class="view-panel scroll-view">
+      <div class="page-inner">
+        <div class="page-head">
+          <div>
+            <span class="kicker-tag">SafePride Guard Kit</span>
+            <h1>5D 守護應變與真實求助專線</h1>
+            <p>不硬碰硬、先保護自己。以下所有內容與求助專線離線亦可使用。</p>
+          </div>
+          <div class="head-quick-btns">
+            <button type="button" id="shield-fake-call-btn" class="cta-pride">📞 5 秒假來電</button>
+            <button type="button" id="shield-share-loc-btn" class="cta-emerald">📍 分享位置</button>
           </div>
         </div>
 
-        <div class="full-map-layout">
-          <div class="full-map-svg-wrap">
-            <div id="full-leaflet-map" class="leaflet-map-box full"></div>
+        <div class="shield-grid">
+          <!-- Left: 4 Real Scenarios -->
+          <div class="glass-card">
+            <div class="card-head">
+              <h2>🎭 實境應變演練（首練 +10💎）</h2>
+              <span class="card-sub">文大公車・夜歸街頭・捷運・打工</span>
+            </div>
+            <div id="sim-scenario-pills" class="chip-row"></div>
+            <div class="sim-box">
+              <span class="sim-tag">現場情境</span>
+              <p id="sim-situation-text" class="sim-situation"></p>
+              <div id="sim-options-wrap" class="sim-options"></div>
+            </div>
+            <div id="sim-guidance-box" class="sim-guidance">
+              <strong>🛡️ 安全指引</strong>
+              <p>點選上方任一選項，即時檢視建議並獲得勇氣寶石。</p>
+            </div>
           </div>
-          <div class="full-map-list-col">
-            <h3>📍 地標與安全回報清單 (<span id="map-list-count">0</span>)</h3>
-            <div id="full-map-locations-list" class="locations-scroll-list"></div>
+
+          <!-- Right Column -->
+          <div class="shield-right-col">
+            <!-- 5D Bystander Deck -->
+            <div class="glass-card">
+              <div class="card-head">
+                <h2>🤝 國際通用 5D 旁觀者介入卡</h2>
+                <span class="card-sub">看見不友善，用安全方式伸出援手</span>
+              </div>
+              <div id="bystander-tabs" class="bystander-row"></div>
+              <div class="bystander-panel">
+                <div class="bp-top">
+                  <span id="bystander-bubble" class="bubble-chip">「你還好嗎？」</span>
+                  <button type="button" id="copy-bystander-btn" class="mini-btn accent">📋 複製金句 (+5💎)</button>
+                </div>
+                <p id="bystander-script" class="bp-script"></p>
+              </div>
+            </div>
+
+            <!-- Real Taiwan Hotlines -->
+            <div class="glass-card">
+              <div class="card-head">
+                <h2>📞 台灣真實求助專線（點擊直撥）</h2>
+                <button type="button" id="copy-1999-btn" class="mini-btn">💡 複製 1999 報修範本</button>
+              </div>
+              <div id="me-sos-cards-list" class="hotlines-grid"></div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 視圖 3：我的（守護者護照、成就與真 SOS 求助工具） ==================== -->
-    <section id="view-me" class="view-section">
-      <div class="me-grid">
-        <div class="full-panel-card">
-          <span class="section-badge-dark">Guardian Passport</span>
-          <h2>我的驕傲守護者檔案</h2>
-          <div class="passport-hero">
-            <div class="passport-avatar-big" id="passport-avatar-display">👑</div>
-            <div>
-              <h3 id="passport-rank-title">彩虹城市守護領航員</h3>
-              <p>透過匿名回報、模擬演練與旁觀者行動，你正在讓校園與城市更安全。</p>
-              <div class="passport-stats-row">
-                <span>⭐ 守護幣：<strong id="me-coins">200</strong></span>
-                <span>💎 勇氣寶石：<strong id="me-gems">40</strong></span>
-                <span>📌 我的回報：<strong id="me-report-count">0</strong> 筆</span>
+    <!-- ==================== VIEW 4: Unified Rider × Guardian Passport ==================== -->
+    <section id="view-passport" class="view-panel scroll-view">
+      <div class="page-inner">
+        <div class="page-head">
+          <div>
+            <span class="kicker-tag">Unified Rider Passport</span>
+            <h1>騎行護照 × 驕傲守護檔案</h1>
+            <p>整合你的 Vespa 改裝車籍、安全守護徽章與匿名回報紀錄。</p>
+          </div>
+          <a href="./admin.html" class="top-btn ghost">🔐 管理員審核頁</a>
+        </div>
+
+        <div class="passport-grid">
+          <!-- Custom Vespa Spec Card -->
+          <div class="glass-card vespa-passport-card">
+            <div id="pp-livery-banner" class="pp-banner"></div>
+            <div class="pp-vespa-body">
+              <div class="pp-v-top">
+                <div id="pp-vespa-svg" class="pp-v-art"></div>
+                <div>
+                  <span class="kicker-tag">我的愛車車籍</span>
+                  <h2 id="pp-model-name">Sprint 150 六角運動</h2>
+                  <div class="pp-chips">
+                    <span id="pp-plate" class="plate-chip">PRIDE-946</span>
+                    <span id="pp-livery-name" class="mode-tag">經典六色彩虹</span>
+                  </div>
+                </div>
+              </div>
+              <div class="pp-spec-rows">
+                <div><span>前煞車卡鉗</span><strong id="pp-caliper">Brembo 紅對四</strong></div>
+                <div><span>後避震系統</span><strong id="pp-shock">Öhlins 金瓶</strong></div>
+                <div><span>排氣管設定</span><strong id="pp-exhaust">蠍子碳纖管</strong></div>
+                <div><span>改裝車庫已存</span><strong id="pp-garage-count">0 / 12 台</strong></div>
+                <div class="total"><span>改裝參考示意總額</span><strong id="pp-total">NT$ 56,200</strong></div>
+              </div>
+              <p class="fine-note">※ 價格僅為零件參考示意，不含車價、工資與法規驗車。</p>
+              <div class="pp-btns">
+                <button type="button" id="pp-open-vespa-btn" class="cta-pride">🛵 打開 3D 改裝</button>
+                <button type="button" id="pp-ride-map-btn" class="cta-emerald">🗺️ 騎上安全地圖</button>
               </div>
             </div>
           </div>
 
-          <div class="sync-status-card" id="me-sync-status-card">
-            <div>
-              <strong id="me-sync-title">目前模式：本地展示模式</strong>
-              <p id="me-sync-desc">填入 js/config.js 中的 Supabase URL 與公開 anon key 後，即可跨裝置同步全體使用者回報。</p>
+          <!-- Guardian Stats + Petition + Emergency Contact -->
+          <div class="passport-right">
+            <div class="glass-card">
+              <div class="guardian-top">
+                <div class="g-avatars" id="hud-avatar-switcher">
+                  <button type="button" class="g-av active" data-av="0" title="皇冠守護者">👑</button>
+                  <button type="button" class="g-av" data-av="1" title="暖心守護者">🧑🏾</button>
+                  <button type="button" class="g-av" data-av="2" title="彩虹帽守護者">🧢</button>
+                </div>
+                <div>
+                  <h2 id="passport-rank-title">彩虹城市守護領航員</h2>
+                  <p class="card-sub">每筆回報、核實與演練都在點亮華岡夜路</p>
+                </div>
+              </div>
+              <div class="kpi-row">
+                <div class="kpi-box"><span>守護幣</span><strong id="me-coins">200</strong></div>
+                <div class="kpi-box gem"><span>勇氣寶石</span><strong id="me-gems">40</strong></div>
+                <div class="kpi-box"><span>我的回報</span><strong id="me-report-count">0</strong></div>
+                <div class="kpi-box warn"><span>改善連署</span><strong id="kpi-petition-count">128</strong></div>
+              </div>
+              <h3 class="sub-h">🏅 已解鎖徽章</h3>
+              <div id="me-badges-grid" class="badges-wrap"></div>
+              <button type="button" id="petition-btn" class="cta-amber full">🔥 支持文大暗巷照明改善連署 (+15⭐)</button>
             </div>
-            <a href="./admin.html" class="mini-admin-link">🔐 管理員審核頁</a>
+
+            <div class="glass-card">
+              <h3 class="sub-h">💛 我的緊急聯絡人（僅存本機）</h3>
+              <div class="ec-form">
+                <input type="text" id="ec-name-input" class="glass-input" maxlength="24" placeholder="稱呼（例：室友小安）" />
+                <input type="tel" id="ec-phone-input" class="glass-input" maxlength="20" placeholder="電話（例：0912345678）" />
+                <button type="button" id="ec-save-btn" class="cta-emerald">儲存</button>
+              </div>
+              <div class="sos-quick-row">
+                <button type="button" id="me-share-location-btn" class="mini-btn accent">📍 分享位置</button>
+                <button type="button" id="me-nearest-safe-btn" class="mini-btn">🏪 最近 24H 安全點</button>
+                <select id="fake-caller-select" class="glass-input mini-sel" aria-label="假來電顯示名稱">
+                  <option value="室友小安">室友小安</option>
+                  <option value="家人">家人</option>
+                  <option value="學姐">學姐</option>
+                </select>
+                <button type="button" id="me-fake-call-btn" class="mini-btn">📞 假來電</button>
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <h3 class="sub-h">📝 我提交的匿名回報</h3>
+              <div id="me-reports-list" class="reports-history"></div>
+            </div>
           </div>
-
-          <h4 class="me-sub-h">🏅 守護成就徽章</h4>
-          <div class="badges-grid" id="me-badges-grid"></div>
-
-          <h4 class="me-sub-h">📝 我提交的匿名回報紀錄</h4>
-          <div id="me-reports-list" class="me-reports-list"></div>
-        </div>
-
-        <div class="full-panel-card">
-          <span class="section-badge-dark">Emergency &amp; Taiwan Support</span>
-          <h2>真・緊急求助工具與台灣多元支持</h2>
-          <p class="card-intro">以下所有專線支援手機一鍵直撥；脫身工具與專線在離線環境下亦可開啟。</p>
-
-          <!-- SOS 實戰快捷工具列 -->
-          <div class="sos-toolbox-panel">
-            <div class="sos-action-row">
-              <button type="button" id="me-share-location-btn" class="sos-tool-btn primary">📍 一鍵分享即時位置</button>
-              <button type="button" id="me-nearest-safe-btn" class="sos-tool-btn">🏪 導航最近安全點</button>
-            </div>
-            <div class="fake-call-launcher">
-              <select id="fake-caller-select" aria-label="選擇假來電顯示名稱">
-                <option value="室友小安">室友小安</option>
-                <option value="家人">家人</option>
-                <option value="學姐">學姐</option>
-              </select>
-              <button type="button" id="me-fake-call-btn" class="sos-tool-btn">📞 5 秒假來電脫身</button>
-            </div>
-            <div class="emergency-contact-form">
-              <input type="text" id="ec-name-input" maxlength="24" placeholder="緊急聯絡人稱呼（僅存本機）" />
-              <input type="tel" id="ec-phone-input" maxlength="20" placeholder="聯絡人電話（如 0912345678）" />
-              <button type="button" id="ec-save-btn" class="mini-save-btn">儲存</button>
-            </div>
-          </div>
-
-          <div id="me-sos-cards-list" class="sos-cards-list"></div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 底部價值宣言與金色下載 CTA 列 -->
-  <footer class="poster-footer">
-    <div class="footer-inner">
-      <div class="footer-pillars">
-        <div class="pillar-badge">
-          <span class="pb-ico">🛡️</span>
-          <div>
-            <strong>匿名模糊</strong>
-            <small>保護隱私</small>
-          </div>
-        </div>
-        <div class="pillar-badge">
-          <span class="pb-ico">👥</span>
-          <div>
-            <strong>多元參與</strong>
-            <small>共創安全</small>
-          </div>
-        </div>
-        <div class="pillar-badge">
-          <span class="pb-ico">📊</span>
-          <div>
-            <strong>真實數據</strong>
-            <small>推動改變</small>
-          </div>
-        </div>
-      </div>
-
-      <div class="footer-slogan">
-        更安全、友善的校園與城市，<br class="mobile-br" />從你我開始 ♡
-      </div>
-
-      <button type="button" id="cta-download-btn" class="gold-cta-btn">
-        <span class="cta-main">立即下載</span>
-        <span class="cta-sub">安裝到手機離線使用 &gt;</span>
-      </button>
-    </div>
-  </footer>
-
-  <!-- 行動體驗 / 緊急求助彈窗 -->
+  <!-- Generic Frosted Modal (SOS / Nearest Safe / Share Location / 1999) -->
   <div id="info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-box">
       <div class="modal-head">
-        <h3 id="modal-title">SafePride 驕傲同行</h3>
-        <button type="button" id="modal-close-btn" class="modal-close">✕</button>
+        <h3 id="modal-title">SafePride × Vespa</h3>
+        <button type="button" id="modal-close-btn" class="icon-sq" aria-label="關閉">✕</button>
       </div>
       <div id="modal-body" class="modal-body"></div>
     </div>
   </div>
 
-  <!-- 假來電全螢幕脫身畫面 -->
+  <!-- Full-Screen iOS-style Fake Call Escape Screen -->
   <div id="fake-call-overlay" class="fake-call-overlay hidden" role="dialog" aria-modal="true" aria-label="模擬來電畫面">
     <div class="fc-inner">
       <div class="fc-top">
-        <span class="fc-badge">SafePride 脫身掩護模式</span>
-        <div class="fc-avatar">📱</div>
+        <span class="fc-badge">SafePride 5 秒脫身掩護</span>
+        <div class="fc-avatar">安</div>
         <h2 id="fc-caller-name">室友小安</h2>
         <p id="fc-status-text">行動電話來電中…</p>
       </div>
       <div id="fc-script-hint" class="fc-script-hint hidden">
-        💬 自然脫身台詞參考：<br />
-        「喂～你已經到格致路 7-11 門口了喔？好，那我現在馬上走過去找你，掰掰！」
+        接聽後自然說：<br />
+        「喂～你到格致路 7-11 了嗎？好我現在走過去找你！」
       </div>
       <div class="fc-actions">
-        <button type="button" id="fc-hangup-btn" class="fc-btn hangup">✕ 掛斷</button>
-        <button type="button" id="fc-answer-btn" class="fc-btn answer">📞 接聽</button>
+        <button type="button" id="fc-hangup-btn" class="fc-btn hangup"><span>✕</span><small>掛斷</small></button>
+        <button type="button" id="fc-answer-btn" class="fc-btn answer"><span>📞</span><small>接聽</small></button>
       </div>
     </div>
   </div>
 
-  <!-- 浮動 Toast 提示 -->
+  <!-- Floating Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

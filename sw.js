@@ -1,4 +1,4 @@
-const CACHE_NAME = "safepride-shell-v2";
+const CACHE_NAME = "safepride-vespa-v3";
 
 const APP_SHELL_ASSETS = [
   "./",
@@ -10,6 +10,7 @@ const APP_SHELL_ASSETS = [
   "./js/data-service.js",
   "./js/map-module.js",
   "./js/sos-tools.js",
+  "./js/vespa-bridge.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",
@@ -41,10 +42,10 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // 外部圖磚、OSRM 路線與 Supabase API 不由 SW 快取，直接走網路
   if (url.origin !== self.location.origin) return;
-  // admin.html 保持網路優先避免快取過期審核頁
   if (url.pathname.endsWith("/admin.html")) return;
+  // Isolate embedded Vespa Pride 3D studio (has its own sw.js and content-hashed bundle)
+  if (url.pathname.includes("/vespa/")) return;
 
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
