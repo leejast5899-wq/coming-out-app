@@ -1,4 +1,4 @@
-const CACHE_NAME = "safepride-vespa-v4";
+const CACHE_NAME = "safepride-vespa-v5";
 
 const APP_SHELL_ASSETS = [
   "./",
@@ -9,6 +9,7 @@ const APP_SHELL_ASSETS = [
   "./js/seed-data.js",
   "./js/data-service.js",
   "./js/map-module.js",
+  "./js/coming-out.js",
   "./js/sos-tools.js",
   "./js/vespa-bridge.js",
   "./manifest.webmanifest",

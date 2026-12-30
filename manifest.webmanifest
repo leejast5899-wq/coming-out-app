@@ -1,7 +1,7 @@
 {
-  "name": "SafePride × Vespa 3D — 驕傲上路",
-  "short_name": "SafePride×Vespa",
-  "description": "結合 Vespa Pride 3D 酷兒改裝工坊與文化大學同志友善安全地圖：改好專屬彩虹偉士牌，直接騎上安全路線。",
+  "name": "SafePride × Vespa 3D — 同志友善地圖與出櫃模擬對話",
+  "short_name": "驕傲同行",
+  "description": "結合大台北同志友善與深談地圖、出櫃前與家人模擬對話演練、長輩轉譯包與 Vespa Pride 3D 酷兒改裝工坊。",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",

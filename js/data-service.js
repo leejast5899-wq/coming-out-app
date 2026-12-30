@@ -121,6 +121,7 @@ function normalizeSpot(raw) {
     type: raw.type === "warning" ? "warning" : "friendly",
     category: raw.category || (raw.type === "warning" ? "harassment" : "friendly_new"),
     subType: raw.subType || raw.sub_type || (raw.type === "warning" ? "harassment" : "safe_hub"),
+    talkFriendly: Boolean(raw.talkFriendly ?? raw.talk_friendly),
     name: String(raw.name || "匿名標記點"),
     zone: String(raw.zone || "文化大學周邊"),
     address: String(raw.address || raw.zone || ""),

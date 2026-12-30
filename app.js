@@ -13,6 +13,7 @@ import {
   getGoogleMapsNavUrl
 } from "./js/map-module.js";
 import { initSosTools } from "./js/sos-tools.js";
+import { getComingOutSummary, initComingOutModule } from "./js/coming-out.js";
 import {
   applyChameleonTheme,
   loadVespaBuild,
@@ -89,6 +90,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let vespaFrameLoaded = false;
   let activeVespa = loadVespaBuild();
   let vespaPollTimer = 0;
+  let comingOut = null;
 
   function saveProfile() {
     try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile)); } catch { /* ignore */ }
@@ -140,7 +142,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   function getFilteredSpots() {
     const q = (document.getElementById("map-search-input")?.value || "").trim().toLowerCase();
     return getVisibleSpots().filter((s) => {
-      if (mapFilter !== "all" && s.type !== mapFilter) return false;
+      if (mapFilter === "talk") {
+        if (s.type !== "friendly" || !s.talkFriendly) return false;
+      } else if (mapFilter !== "all" && s.type !== mapFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         s.name.toLowerCase().includes(q) ||
@@ -222,6 +228,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     setBg("rt-livery-dot", build.liveryCss);
     setTxt("rt-plate", build.plate);
 
+    comingOut?.syncVespaCard(build);
     mapManager.updateVespaMarker(build);
   }
 
@@ -352,6 +359,42 @@ document.addEventListener("DOMContentLoaded", async () => {
       const done = profile.confirmedSpotIds.includes(spot.id);
       vBtn.textContent = done ? `已確認 (${spot.confirmations})` : `確認資訊 (${spot.confirmations})`;
     }
+
+    const coBtn = document.getElementById("detail-practice-co-btn");
+    if (coBtn) {
+      if (spot.type === "friendly") {
+        coBtn.classList.remove("hidden");
+        coBtn.textContent = spot.talkFriendly ? "演練出櫃對話" : "先練破冰對話";
+      } else {
+        coBtn.classList.add("hidden");
+      }
+    }
+  }
+
+  function inferPersonaForSpot(spot) {
+    if (!spot) return "mom";
+    if (spot.id === "seed-ximen-redhouse" || spot.id === "seed-rainbow-six") return "friend";
+    if (spot.id === "seed-gin-gin") return "sibling";
+    if (spot.id === "seed-shilin-mrt") return "grandma";
+    if (spot.id === "seed-pccu-counseling") return "dad";
+    return "mom";
+  }
+
+  document.getElementById("detail-safe-route-btn")?.addEventListener("click", () => handleToggleRoute(true));
+  document.getElementById("detail-practice-co-btn")?.addEventListener("click", () => {
+    const spot = spots.find((s) => s.id === profile.selectedSpotId);
+    const persona = inferPersonaForSpot(spot);
+    comingOut?.openPersona(persona);
+    switchView("comingout");
+    showToast("已開啟出櫃模擬對話練習");
+  });
+
+  function applyMapFilter(nextFilter) {
+    mapFilter = nextFilter;
+    document.querySelectorAll("#map-filter-bar .f-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.filter === nextFilter);
+    });
+    renderMapUI();
   }
 
   function renderMapUI() {
@@ -360,6 +403,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     setTxt("cnt-all", String(visible.length));
     setTxt("cnt-friendly", String(visible.filter((s) => s.type === "friendly").length));
+    setTxt("cnt-talk", String(visible.filter((s) => s.type === "friendly" && s.talkFriendly).length));
     setTxt("cnt-warning", String(visible.filter((s) => s.type === "warning").length));
     setTxt("map-list-count", String(filtered.length));
 
@@ -711,8 +755,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   /* ================= 護照視圖 ================= */
   function renderPassportView() {
     const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    const coSum = getComingOutSummary();
     setTxt("me-coins", String(profile.coins));
     setTxt("me-gems", String(profile.gems));
+    setTxt("me-co-done", `${coSum.completedCount}/${coSum.totalPersonas}`);
+    setTxt("me-co-ready", `${coSum.readinessPct}%`);
     setTxt("me-report-count", String(profile.userReports.length));
     setTxt("kpi-petition-count", String(petitionCount));
 
@@ -776,6 +823,30 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   /* ================= 啟動 ================= */
   sosTools.bindEvents();
+  comingOut = initComingOutModule({
+    onNavigateMap: ({ filter, flyTo } = {}) => {
+      switchView("map");
+      if (filter) applyMapFilter(filter);
+      if (flyTo) mapManager.flyToZone(flyTo.lat, flyTo.lng, flyTo.zoom || 15);
+    },
+    onPlanRouteToSpot: async ({ spotId, autoRide } = {}) => {
+      switchView("map");
+      applyMapFilter("all");
+      if (spotId) showSpotDetail(spotId);
+      const r = await handleToggleRoute(true);
+      if (autoRide && r?.active) {
+        await triggerRouteAndRide();
+      }
+    },
+    onSwitchView: switchView,
+    renderVespaSvg: renderVespaAvatarSvg,
+    onReward: addReward,
+    onUnlockBadge: unlockBadge,
+    onProgressChange: renderPassportView,
+    showToast,
+    openModal
+  });
+  comingOut.syncVespaCard(activeVespa);
   renderReportTypes();
   renderScenarios();
   renderBystander();

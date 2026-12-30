@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#fdf1f6" />
-  <title>驕傲同行 — SafePride × Vespa 3D</title>
+  <title>驕傲同行 — 同志友善地圖 × 出櫃模擬對話 × Vespa 3D</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -46,8 +46,9 @@
 
     <nav class="seg-nav" role="tablist" aria-label="主選單">
       <button type="button" class="seg-tab active" data-view="map" role="tab" aria-selected="true">地圖</button>
+      <button type="button" class="seg-tab" data-view="comingout" role="tab" aria-selected="false">出櫃對話</button>
       <button type="button" class="seg-tab" data-view="vespa" role="tab" aria-selected="false">3D 改車</button>
-      <button type="button" class="seg-tab" data-view="shield" role="tab" aria-selected="false">安全應變</button>
+      <button type="button" class="seg-tab" data-view="shield" role="tab" aria-selected="false">應變</button>
       <button type="button" class="seg-tab" data-view="passport" role="tab" aria-selected="false">護照</button>
     </nav>
 
@@ -70,6 +71,7 @@
           <button type="button" class="z-pill" data-lat="25.1372" data-lng="121.5428" data-zoom="16">文大校內</button>
           <button type="button" class="z-pill" data-lat="25.1373" data-lng="121.5413" data-zoom="17">光華路 26 巷</button>
           <button type="button" class="z-pill" data-lat="25.1391" data-lng="121.5456" data-zoom="17">山仔后</button>
+          <button type="button" class="z-pill" data-lat="25.0421" data-lng="121.5068" data-zoom="16">西門彩虹</button>
           <button type="button" class="z-pill" data-lat="25.0273" data-lng="121.5220" data-zoom="16">古亭總會</button>
         </div>
         <button type="button" id="map-theme-btn" class="z-toggle" title="切換日間／夜間地圖">夜間地圖</button>
@@ -98,8 +100,9 @@
               <input type="search" id="map-search-input" placeholder="搜尋據點、路段或 24H" />
             </label>
             <div class="filter-seg" id="map-filter-bar">
-              <button type="button" class="f-pill active" data-filter="all">全部 <span id="cnt-all">10</span></button>
-              <button type="button" class="f-pill" data-filter="friendly">友善 <span id="cnt-friendly">7</span></button>
+              <button type="button" class="f-pill active" data-filter="all">全部 <span id="cnt-all">15</span></button>
+              <button type="button" class="f-pill" data-filter="friendly">友善 <span id="cnt-friendly">12</span></button>
+              <button type="button" class="f-pill" data-filter="talk">深談 <span id="cnt-talk">7</span></button>
               <button type="button" class="f-pill" data-filter="warning">提醒 <span id="cnt-warning">3</span></button>
             </div>
           </div>
@@ -132,7 +135,9 @@
 
             <div class="detail-actions">
               <a id="pi-nav-link" class="btn-solid" href="#" target="_blank" rel="noopener noreferrer">步行導航</a>
-              <button type="button" id="verify-pin-btn" class="btn-outline">確認資訊</button>
+              <button type="button" id="detail-safe-route-btn" class="btn-outline">安全路線</button>
+              <button type="button" id="detail-practice-co-btn" class="btn-outline">演練出櫃對話</button>
+              <button type="button" id="verify-pin-btn" class="btn-outline sm">確認資訊</button>
               <button type="button" id="flag-pin-btn" class="btn-ghost-sm">回報異常</button>
             </div>
             <p id="pi-privacy-note" class="privacy-footnote hidden">為保護通報者隱私，此警示點座標已自動隨機偏移 30–50 公尺。</p>
@@ -233,6 +238,318 @@
           <button type="button" id="submit-report-btn" class="btn-solid full">送出匿名回報</button>
         </div>
       </aside>
+    </section>
+
+    <!-- ==================== VIEW 1.5: Coming-Out Dialogue Studio ==================== -->
+    <section id="view-comingout" class="view-panel scroll-view">
+      <div class="page-inner">
+        <header class="page-head">
+          <div>
+            <span class="eyebrow">Coming-Out Dialogue &amp; Route Lab</span>
+            <h1>出櫃模擬對話</h1>
+            <p class="lead">先跟家人安心演練每一句話，再把愛車騎上避開暗處的友善深談路線。</p>
+          </div>
+          <div class="co-journey-bar" aria-label="三合一行動流程">
+            <button type="button" id="co-step-vespa" class="co-step-pill"><span>01</span> 3D 改車找底氣</button>
+            <span class="co-step-arrow" aria-hidden="true">→</span>
+            <button type="button" id="co-step-talk" class="co-step-pill active"><span>02</span> 模擬出櫃對話</button>
+            <span class="co-step-arrow" aria-hidden="true">→</span>
+            <button type="button" id="co-step-map" class="co-step-pill"><span>03</span> 友善安全路線</button>
+          </div>
+        </header>
+
+        <nav class="co-subtabs" id="co-subtab-bar" role="tablist" aria-label="出櫃對話工具">
+          <button type="button" class="co-subtab active" data-cotab="sim" role="tab" aria-selected="true">模擬對話演練</button>
+          <button type="button" class="co-subtab" data-cotab="letter" role="tab" aria-selected="false">一句話轉譯與出櫃信</button>
+          <button type="button" class="co-subtab" data-cotab="family" role="tab" aria-selected="false">長輩轉譯包與試水溫</button>
+        </nav>
+
+        <!-- Sub-panel A: Dialogue Simulator -->
+        <div id="co-panel-sim" class="co-panel active">
+          <div id="co-persona-list" class="co-persona-strip" aria-label="選擇對話對象"></div>
+
+          <div class="co-studio-grid">
+            <!-- Left: Chat Workspace -->
+            <div class="ed-card co-chat-card">
+              <div class="co-chat-head">
+                <div class="co-ch-left">
+                  <span id="co-header-glyph" class="co-glyph lg">媽</span>
+                  <div>
+                    <h2 id="co-partner-name" class="co-partner-title">媽媽・關心但傳統</h2>
+                    <p id="co-partner-scene" class="co-partner-scene">場景：週日晚上飯後一起洗碗</p>
+                  </div>
+                </div>
+                <div class="co-ch-right">
+                  <span id="co-turn-indicator" class="soft-tag">第 1 / 3 回合</span>
+                  <label class="co-blind-label" title="隱藏選項策略標籤，測試直覺反應">
+                    <input type="checkbox" id="co-blind-toggle" />
+                    <span>盲測模式</span>
+                  </label>
+                  <button type="button" id="co-restart-btn" class="btn-outline xs">重來</button>
+                </div>
+              </div>
+
+              <div id="co-chat-log" class="co-chat-log" role="log" aria-live="polite"></div>
+
+              <div id="co-choices-area" class="co-choices-area">
+                <div id="co-choices-list" class="co-choices-list"></div>
+
+                <div class="co-compose-wrap">
+                  <div id="co-quick-starters" class="co-quick-starters">
+                    <span class="qs-lbl">起手式</span>
+                    <button type="button" class="co-starter-chip" data-snippet="我知道你是擔心我，">我知道你是擔心我</button>
+                    <button type="button" class="co-starter-chip" data-snippet="你不用今天馬上答覆，">不用今天馬上答覆</button>
+                    <button type="button" class="co-starter-chip" data-snippet="這件事我想了好幾年，">我想了好幾年</button>
+                  </div>
+                  <form id="co-custom-form" class="co-custom-form">
+                    <input type="text" id="co-custom-input" class="ed-input" maxlength="140" placeholder="或直接輸入你想說的話，教練會即時分析語氣⋯⋯" />
+                    <button type="submit" class="btn-solid sm">送出</button>
+                    <button type="button" id="co-pause-btn" class="btn-outline sm" title="示範不傷感情的安全暫停句">先暫停</button>
+                  </form>
+                </div>
+              </div>
+
+              <div id="co-finish-card" class="co-finish-card hidden">
+                <span class="eyebrow">演練完成</span>
+                <h3>本次對話回顧</h3>
+                <div id="co-finish-stats" class="co-finish-stats"></div>
+                <p id="co-finish-summary"></p>
+                <div class="co-finish-actions">
+                  <button type="button" id="co-copy-summary-btn" class="btn-outline sm">複製小抄</button>
+                  <button type="button" id="co-to-letter-btn" class="btn-outline sm">以此對象生成出櫃信</button>
+                  <button type="button" id="co-to-map-btn" class="btn-solid sm">在地圖看深談據點</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Meters + Coach + 3-in-1 Route & Vespa Fusion Card -->
+            <div class="ed-stack">
+              <article class="ed-card">
+                <div class="card-eyebrow-row">
+                  <span class="eyebrow">雙軌即時儀表</span>
+                  <span id="co-temp-state" class="co-temp-chip warm">消化思考</span>
+                </div>
+                <div class="co-meter-block">
+                  <div class="co-meter-row">
+                    <span>對方安心度</span>
+                    <strong id="co-temp-val">45°C</strong>
+                  </div>
+                  <div class="co-meter-track"><i id="co-temp-fill" class="co-meter-fill warm" style="width:45%"></i></div>
+                </div>
+                <div class="co-meter-block">
+                  <div class="co-meter-row">
+                    <span>守住自我界線</span>
+                    <strong id="co-boundary-val">65%</strong>
+                  </div>
+                  <div class="co-meter-track"><i id="co-boundary-fill" class="co-meter-fill bound" style="width:65%"></i></div>
+                </div>
+              </article>
+
+              <article class="ed-card">
+                <span class="eyebrow">NVC 溝通教練</span>
+                <h3 class="card-title sm">即時回饋</h3>
+                <div id="co-coach-body" class="co-coach-body">
+                  <p class="co-coach-placeholder">點選左側回應選項，或直接輸入你想說的話，教練會即時分析這句話對「對方安心度」與「自我界線」的影響。</p>
+                </div>
+              </article>
+
+              <article id="co-fusion-card" class="ed-card co-fusion-card">
+                <div id="co-fusion-livery-bar" class="vd-stripe"></div>
+                <span class="eyebrow">出櫃路線 × 愛車退路</span>
+                <div class="co-fusion-vespa">
+                  <div id="co-fusion-vespa-svg" class="vd-icon"></div>
+                  <div class="vd-info">
+                    <strong id="co-fusion-vespa-model">Sprint 150 · 經典彩虹</strong>
+                    <span id="co-fusion-vespa-plate" class="plate-tag">PRIDE-946</span>
+                  </div>
+                </div>
+                <div class="co-fusion-spot">
+                  <small id="co-fusion-spot-desc">推薦給「媽媽」對話後深談或退路散心</small>
+                  <strong id="co-fusion-spot-name">古亭・羅斯福路靜謐咖啡帶</strong>
+                </div>
+                <div class="vd-btns">
+                  <button type="button" id="co-fusion-route-btn" class="btn-outline sm">規劃安全路線</button>
+                  <button type="button" id="co-fusion-ride-btn" class="btn-solid sm">騎愛車到現場</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-panel B: Translator & Letter -->
+        <div id="co-panel-letter" class="co-panel">
+          <div class="ed-grid-2">
+            <article class="ed-card">
+              <span class="eyebrow">01 / 對話條件</span>
+              <h2 class="card-title">一句話轉譯設定</h2>
+
+              <div class="co-ctrl-group">
+                <span class="field-lbl">說話對象</span>
+                <div id="co-tr-targets" class="co-chip-row"></div>
+              </div>
+              <div class="co-ctrl-group">
+                <span class="field-lbl">對方最常擔心的事</span>
+                <div id="co-tr-fears" class="co-chip-row"></div>
+              </div>
+              <div class="co-ctrl-group">
+                <span class="field-lbl">溝通框架</span>
+                <div id="co-tr-frames" class="co-chip-row"></div>
+              </div>
+              <div class="co-ctrl-group">
+                <div class="co-slider-head">
+                  <span class="field-lbl">表達語氣</span>
+                  <strong id="co-tone-label" class="soft-tag">溫柔堅定</strong>
+                </div>
+                <input type="range" id="co-tone-slider" class="co-range" min="1" max="3" step="1" value="2" />
+              </div>
+
+              <div class="co-compare-grid">
+                <div class="co-cmp risk">
+                  <span class="co-cmp-lbl">容易引發防衛</span>
+                  <p id="co-compare-risk"></p>
+                </div>
+                <div class="co-cmp safe">
+                  <span class="co-cmp-lbl">溫柔轉譯</span>
+                  <p id="co-compare-safe"></p>
+                </div>
+              </div>
+              <p id="co-compare-why" class="privacy-footnote"></p>
+            </article>
+
+            <article class="ed-card co-letter-sheet">
+              <div class="vd-stripe"></div>
+              <div class="card-eyebrow-row">
+                <span class="eyebrow">02 / 可編輯出櫃信</span>
+                <span id="co-active-frame-badge" class="soft-tag">愛與信任框架</span>
+              </div>
+              <h2 class="card-title">你的個人化草稿</h2>
+              <textarea id="co-letter-textarea" class="co-letter-textarea" rows="12" aria-label="出櫃信草稿內容"></textarea>
+              <div class="co-letter-actions">
+                <button type="button" id="co-copy-letter-btn" class="btn-solid sm">複製整封信</button>
+                <button type="button" id="co-save-letter-btn" class="btn-outline sm">儲存草稿至本機</button>
+                <button type="button" id="co-preview-letter-btn" class="btn-outline sm">信紙預覽</button>
+                <button type="button" id="co-regenerate-letter-btn" class="btn-ghost-sm">重新生成</button>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Sub-panel C: Family Pack & Readiness -->
+        <div id="co-panel-family" class="co-panel">
+          <div class="ed-grid-2">
+            <article id="co-elder-pack-root" class="ed-card co-elder-card">
+              <div class="card-eyebrow-row">
+                <span class="eyebrow">給家人的溫柔小百科</span>
+                <button type="button" id="co-elder-font-btn" class="btn-outline xs">切換長輩大字版</button>
+              </div>
+              <h2 class="card-title">當孩子鼓起勇氣告訴您這件事</h2>
+              <p class="co-elder-lead">
+                他並不是想推開您，恰恰相反，是因為您在他的生命裡非常重要，不想一輩子對最愛的人戴著面具。
+              </p>
+
+              <div class="co-elder-block ok">
+                <h3>可以先試著這樣做（三要）</h3>
+                <ul>
+                  <li><strong>先給一句安穩的話</strong>：「謝謝你願意告訴我，我需要一點時間想一想，但我還是很愛你。」</li>
+                  <li><strong>照顧自己的情緒</strong>：爸媽也可以找同樣走過的父母聊天，不必一個人悶著消化。</li>
+                  <li><strong>看見眼前的孩子</strong>：出櫃前後，他依然是那個愛您、努力生活的孩子。</li>
+                </ul>
+              </div>
+
+              <div class="co-elder-block warn">
+                <h3>請盡量先避免（三不）</h3>
+                <ul>
+                  <li>不要急著自責（這不是誰沒教好）。</li>
+                  <li>不要說「只是還沒遇到對的人」。</li>
+                  <li>不要在情緒上頭時說重話，先給彼此沉澱的時間。</li>
+                </ul>
+              </div>
+
+              <div class="sos-card co-parent-hotline">
+                <div class="sos-card-head">
+                  <strong>同志父母諮詢專線：(02) 2392-1970</strong>
+                  <a class="sos-dial-btn" href="tel:+886223921970">撥打專線</a>
+                </div>
+                <p>由同志父母志工親自接聽（週二 18:00–21:00、週四 14:00–17:00）。</p>
+              </div>
+
+              <button type="button" id="co-copy-elder-btn" class="btn-solid full" style="margin-top:14px;">複製 LINE 長輩純文字版</button>
+            </article>
+
+            <div class="ed-stack">
+              <article class="ed-card">
+                <div class="card-eyebrow-row">
+                  <span class="eyebrow">4 維度準備度檢核</span>
+                  <strong id="co-readiness-pct" class="co-ready-num">68%</strong>
+                </div>
+                <div class="co-meter-track" style="margin-bottom:14px;"><i id="co-readiness-bar" class="co-meter-fill safe" style="width:68%"></i></div>
+                <div class="co-sliders">
+                  <label class="co-sl-row"><span>外在支持網</span><input type="range" id="co-sl-support" class="co-range" min="1" max="10" /><strong id="co-vl-support">7</strong></label>
+                  <label class="co-sl-row"><span>經濟與生活獨立</span><input type="range" id="co-sl-independence" class="co-range" min="1" max="10" /><strong id="co-vl-independence">6</strong></label>
+                  <label class="co-sl-row"><span>家人平常信任度</span><input type="range" id="co-sl-trust" class="co-range" min="1" max="10" /><strong id="co-vl-trust">7</strong></label>
+                  <label class="co-sl-row"><span>自身情緒穩定</span><input type="range" id="co-sl-emotion" class="co-range" min="1" max="10" /><strong id="co-vl-emotion">7</strong></label>
+                </div>
+                <p id="co-readiness-tip" class="privacy-footnote"></p>
+              </article>
+
+              <article class="ed-card">
+                <div class="card-eyebrow-row">
+                  <span class="eyebrow">出櫃前安全退路清單</span>
+                  <span id="co-safety-count" class="soft-tag">已完成 2 / 4</span>
+                </div>
+                <div id="co-safety-list" class="co-safety-list">
+                  <label><input type="checkbox" data-key="checkContact" /><span>已約好一位待命摯友或手足，聊完可立刻聯繫</span></label>
+                  <label><input type="checkbox" data-key="checkPause" /><span>已記熟一句安全暫停句，避免情緒高點互傷</span></label>
+                  <label><input type="checkbox" data-key="checkPlace" /><span>已在地圖看好聊完可散心或暫留的亮燈據點</span></label>
+                  <label><input type="checkbox" data-key="checkSelfcare" /><span>已預留當天晚上的休息時間與情緒自我照顧</span></label>
+                </div>
+                <button type="button" id="co-safety-map-btn" class="btn-outline sm full" style="margin-top:10px;">前往地圖查看深談與亮燈點</button>
+              </article>
+
+              <article class="ed-card">
+                <div class="card-eyebrow-row">
+                  <span class="eyebrow">試水溫紀錄本（僅存本機）</span>
+                  <div id="co-log-filters" class="co-log-filters">
+                    <button type="button" class="co-filter-pill active" data-lf="全部">全部</button>
+                    <button type="button" class="co-filter-pill" data-lf="媽媽">媽媽</button>
+                    <button type="button" class="co-filter-pill" data-lf="爸爸">爸爸</button>
+                    <button type="button" class="co-filter-pill" data-lf="姊姊">手足</button>
+                  </div>
+                </div>
+                <form id="co-probe-form" class="co-probe-form">
+                  <div class="co-pf-row">
+                    <select id="co-log-target" class="ed-input">
+                      <option value="媽媽">媽媽</option>
+                      <option value="爸爸">爸爸</option>
+                      <option value="阿嬤">阿嬤</option>
+                      <option value="姊姊">姊姊</option>
+                      <option value="摯友">摯友</option>
+                    </select>
+                    <select id="co-log-topic" class="ed-input">
+                      <option value="影視作品">影視作品</option>
+                      <option value="新聞與婚姻議題">新聞議題</option>
+                      <option value="身邊朋友故事">朋友故事</option>
+                      <option value="日常聊天">日常聊天</option>
+                    </select>
+                    <select id="co-log-score" class="ed-input">
+                      <option value="1">1 分（排斥）</option>
+                      <option value="2">2 分（保留）</option>
+                      <option value="3" selected>3 分（中性）</option>
+                      <option value="4">4 分（開放）</option>
+                      <option value="5">5 分（支持）</option>
+                    </select>
+                  </div>
+                  <div class="co-pf-submit">
+                    <input type="text" id="co-log-note" class="ed-input" maxlength="120" placeholder="記下當時的關鍵反應或一句話⋯⋯" />
+                    <button type="submit" class="btn-solid sm">紀錄</button>
+                  </div>
+                </form>
+                <div id="co-probe-logs-list" class="co-logs-list"></div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== VIEW 2: Seamless Vespa Pride 3D Studio ==================== -->
@@ -373,8 +690,12 @@
               <div class="stats-row">
                 <div class="st-cell"><span>守護點數</span><strong id="me-coins">200</strong></div>
                 <div class="st-cell"><span>勇氣點數</span><strong id="me-gems">40</strong></div>
-                <div class="st-cell"><span>我的回報</span><strong id="me-report-count">0</strong></div>
-                <div class="st-cell"><span>改善連署</span><strong id="kpi-petition-count">128</strong></div>
+                <div class="st-cell"><span>已演練對話</span><strong id="me-co-done">0/5</strong></div>
+                <div class="st-cell"><span>出櫃準備度</span><strong id="me-co-ready">68%</strong></div>
+              </div>
+              <div class="pp-meta-line">
+                <span>我的回報 <strong id="me-report-count">0</strong></span>
+                <span>照明連署 <strong id="kpi-petition-count">128</strong></span>
               </div>
 
               <div id="me-badges-grid" class="badges-row"></div>
